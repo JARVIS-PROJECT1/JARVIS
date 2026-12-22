@@ -64,7 +64,7 @@ app.post("/api/chat", async (req, res) => {
               }]
             },
             contents: messages,
-            ...(req.body.searchWeb === true ? { tools: [{ google_search: {} }] } : {}),
+            ...(req.body.searchWeb === true ? { tools: [{ googleSearch: {} }] } : {}),
             generationConfig: { temperature: 0.7, maxOutputTokens: 900 }
           })
         }
