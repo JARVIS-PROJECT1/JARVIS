@@ -64,6 +64,7 @@ app.post("/api/chat", async (req, res) => {
               }]
             },
             contents: messages,
+            ...(req.body.searchWeb === true ? { tools: [{ google_search: {} }] } : {}),
             generationConfig: { temperature: 0.7, maxOutputTokens: 900 }
           })
         }
@@ -89,14 +90,25 @@ app.post("/api/chat", async (req, res) => {
       return res.status(503).json({ error: "All available AI models are temporarily busy. Please try again in a minute." });
     }
 
-    const reply = (data.candidates || [])
-      .flatMap(candidate => candidate.content?.parts || [])
+    const candidate = (data.candidates || [])[0];
+    const reply = (candidate?.content?.parts || [])
       .map(part => part.text || "")
       .join("")
       .trim();
 
     if (!reply) return res.status(502).json({ error: "The AI did not return a text answer. Please try rephrasing." });
-    res.json({ reply, mode: "live", model: usedModel });
+
+    const grounding = candidate?.groundingMetadata || {};
+    const sources = (grounding.groundingChunks || [])
+      .map(chunk => chunk.web)
+      .filter(web => web && typeof web.uri === "string" && /^https?:\\/\\//i.test(web.uri))
+      .filter((web, index, all) => all.findIndex(item => item.uri === web.uri) === index)
+      .slice(0, 8)
+      .map(web => ({ title: String(web.title || web.domain || "Web source").slice(0, 180), url: web.uri }));
+    const searchQueries = Array.isArray(grounding.webSearchQueries)
+      ? grounding.webSearchQueries.filter(query => typeof query === "string").slice(0, 5)
+      : [];
+    res.json({ reply, mode: "live", model: usedModel, sources, searchQueries });
   } catch (error) {
     console.error("Gemini connection error:", error.message);
     res.status(502).json({ error: "JARVIS could not connect to the AI service. Please try again." });
