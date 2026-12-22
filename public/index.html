@@ -79,14 +79,14 @@
       <aside class="panel side">
         <h2>SYSTEM DIAGNOSTICS</h2>
         <div class="metric"><span>Core system</span><strong id="core-status">Checking...</strong></div>
-        <div class="metric"><span>AI connection</span><strong>Demo mode</strong></div>
+        <div class="metric"><span>AI connection</span><strong id="ai-status">Checking...</strong></div>
         <div class="metric"><span>Voice input</span><strong id="voice-status">Checking...</strong></div>
         <div class="metric"><span>Runtime</span><strong>Cloud-ready</strong></div>
         <div class="tools">
           <button type="button" class="secondary" id="speak-toggle">VOICE: ON</button>
           <button type="button" class="secondary" id="clear-button">CLEAR CHAT</button>
         </div>
-        <p class="note">This first build uses a safe demo response engine. A real cloud AI provider will be connected securely in the next development step.</p>
+        <p class="note">JARVIS connects to its AI provider through the secure cloud backend. Your API key is never sent to this page.</p>
       </aside>
     </section>
     <footer>JARVIS PROJECT • EXHIBITION EDITION • CLOUD-FIRST BUILD</footer>
@@ -97,6 +97,7 @@
     const input = document.getElementById("message-input");
     const sendButton = document.getElementById("send-button");
     let voiceEnabled = true;
+    const conversation = [];
 
     function addMessage(text, who) {
       const item = document.createElement("div");
@@ -121,17 +122,20 @@
       input.value = "";
       sendButton.disabled = true;
       try {
+        conversation.push({ role: "user", text: clean });
         const response = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: clean })
+          body: JSON.stringify({ messages: conversation })
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Request failed");
+        conversation.push({ role: "model", text: data.reply });
         addMessage(data.reply, "bot");
         speak(data.reply);
       } catch (error) {
-        addMessage("I couldn't reach the server. Please check your connection and try again.", "bot");
+        if (conversation.length && conversation[conversation.length - 1].role === "user") conversation.pop();
+        addMessage(error.message || "I couldn't reach the server. Please try again.", "bot");
       } finally {
         sendButton.disabled = false;
         input.focus();
@@ -151,6 +155,7 @@
 
     document.getElementById("clear-button").addEventListener("click", () => {
       messages.replaceChildren();
+      conversation.length = 0;
       addMessage("Chat cleared. JARVIS is ready for a new task.", "bot");
     });
 
@@ -180,10 +185,12 @@
       .then(data => {
         document.getElementById("core-status").textContent = data.status === "online" ? "Operational" : "Offline";
         document.getElementById("system-status").textContent = data.status === "online" ? "SYSTEM ONLINE" : "SYSTEM CHECK";
+        document.getElementById("ai-status").textContent = data.aiConfigured ? "Gemini connected" : "Not configured";
       })
       .catch(() => {
         document.getElementById("core-status").textContent = "Unavailable";
         document.getElementById("system-status").textContent = "CONNECTION CHECK";
+        document.getElementById("ai-status").textContent = "Unavailable";
       });
   </script>
 </body>
