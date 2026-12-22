@@ -3,6 +3,8 @@ const path = require("path");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
@@ -11,38 +13,72 @@ app.get("/api/health", (_req, res) => {
   res.json({
     status: "online",
     assistant: "JARVIS",
-    mode: "demo",
+    mode: GEMINI_API_KEY ? "live" : "demo",
+    aiConfigured: Boolean(GEMINI_API_KEY),
+    model: GEMINI_API_KEY ? GEMINI_MODEL : null,
     message: "JARVIS backend is running."
   });
 });
 
-app.post("/api/chat", (req, res) => {
-  const message = typeof req.body.message === "string"
-    ? req.body.message.trim()
-    : "";
+app.post("/api/chat", async (req, res) => {
+  const rawMessages = Array.isArray(req.body.messages) ? req.body.messages : [];
+  const singleMessage = typeof req.body.message === "string" ? req.body.message.trim() : "";
+  const messages = rawMessages.length
+    ? rawMessages.slice(-12).map(item => ({
+        role: item && item.role === "model" ? "model" : "user",
+        parts: [{ text: typeof (item && item.text) === "string" ? item.text.slice(0, 4000) : "" }]
+      })).filter(item => item.parts[0].text.trim())
+    : (singleMessage ? [{ role: "user", parts: [{ text: singleMessage.slice(0, 4000) }] }] : []);
 
-  if (!message) {
+  if (!messages.length || !messages.some(item => item.role === "user")) {
     return res.status(400).json({ error: "Please enter a message." });
   }
-
-  // Safe starter response. We will connect a cloud AI provider in a later step
-  // using a server-side environment variable (never expose API keys in the browser).
-  const lower = message.toLowerCase();
-  let reply = "I'm online and ready. My cloud AI connection is the next upgrade. For now, I can demonstrate the JARVIS interface and basic commands.";
-
-  if (/^(hi|hello|hey)\b/.test(lower)) {
-    reply = "Hello! JARVIS systems are online. How can I help you today?";
-  } else if (lower.includes("your name") || lower.includes("who are you")) {
-    reply = "I am JARVIS, your cloud-based personal assistant prototype.";
-  } else if (lower.includes("time")) {
-    reply = "The current server time is " + new Date().toLocaleString() + ".";
-  } else if (lower.includes("help") || lower.includes("what can you do")) {
-    reply = "I can chat, respond to voice input, speak replies, and demonstrate a futuristic assistant dashboard. A live cloud AI connection is planned next.";
-  } else if (lower.includes("thank")) {
-    reply = "You're welcome. JARVIS is always ready for the next task.";
+  if (!GEMINI_API_KEY) {
+    return res.status(503).json({ error: "The AI connection is not configured yet. Please add GEMINI_API_KEY in Render Environment settings." });
   }
 
-  res.json({ reply, mode: "demo" });
+  try {
+    const apiResponse = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{
+              text: "You are JARVIS, a helpful, clear, friendly personal AI assistant. Give accurate answers, explain uncertainty, and keep responses appropriate for a general audience. Do not claim to have performed actions you cannot perform."
+            }]
+          },
+          contents: messages,
+          generationConfig: { temperature: 0.7, maxOutputTokens: 900 }
+        })
+      }
+    );
+
+    const data = await apiResponse.json().catch(() => ({}));
+    if (!apiResponse.ok) {
+      console.error("Gemini API request failed:", apiResponse.status, data.error?.message || "Unknown API error");
+      if ([400, 403, 404].includes(apiResponse.status)) {
+        return res.status(502).json({ error: "Gemini could not accept this request. Check the API key, model access, and API settings." });
+      }
+      if (apiResponse.status === 429) {
+        return res.status(429).json({ error: "The AI service has reached a usage limit or is receiving too many requests. Please wait and try again." });
+      }
+      return res.status(502).json({ error: "The AI service is temporarily unavailable. Please try again shortly." });
+    }
+
+    const reply = (data.candidates || [])
+      .flatMap(candidate => candidate.content?.parts || [])
+      .map(part => part.text || "")
+      .join("")
+      .trim();
+
+    if (!reply) return res.status(502).json({ error: "The AI did not return a text answer. Please try rephrasing." });
+    res.json({ reply, mode: "live", model: GEMINI_MODEL });
+  } catch (error) {
+    console.error("Gemini connection error:", error.message);
+    res.status(502).json({ error: "JARVIS could not connect to the AI service. Please try again." });
+  }
 });
 
 app.get("*", (_req, res) => {
@@ -50,5 +86,5 @@ app.get("*", (_req, res) => {
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`JARVIS server listening on port ${PORT}`);
+  console.log("JARVIS server listening on port " + PORT);
 });
