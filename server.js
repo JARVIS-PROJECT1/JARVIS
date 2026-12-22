@@ -70,7 +70,7 @@ app.post("/api/chat", async (req, res) => {
       );
 
       data = await apiResponse.json().catch(() => ({}));
-      if (apiResponse.ok) break;
+      if (apiResponse.ok) { lastStatus = 0; break; }
 
       lastStatus = apiResponse.status;
       console.error("Gemini model request failed:", model, apiResponse.status, data.error?.message || "Unknown API error");
