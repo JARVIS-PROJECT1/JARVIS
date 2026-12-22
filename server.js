@@ -39,33 +39,54 @@ app.post("/api/chat", async (req, res) => {
   }
 
   try {
-    const apiResponse = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{
-              text: "You are JARVIS, a helpful, clear, friendly personal AI assistant. Give accurate answers, explain uncertainty, and keep responses appropriate for a general audience. Do not claim to have performed actions you cannot perform."
-            }]
-          },
-          contents: messages,
-          generationConfig: { temperature: 0.7, maxOutputTokens: 900 }
-        })
-      }
-    );
+    // If a model is overloaded (503), automatically try another supported
+    // model instead of making the user retry manually.
+    const modelCandidates = [...new Set([
+      GEMINI_MODEL,
+      "gemini-3.8-flash",
+      "gemini-3.1-flash-lite"
+    ])];
+    let data = {};
+    let usedModel = GEMINI_MODEL;
+    let lastStatus = 0;
 
-    const data = await apiResponse.json().catch(() => ({}));
-    if (!apiResponse.ok) {
-      console.error("Gemini API request failed:", apiResponse.status, data.error?.message || "Unknown API error");
+    for (const model of modelCandidates) {
+      usedModel = model;
+      const apiResponse = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{
+                text: "You are JARVIS, a helpful, clear, friendly personal AI assistant. Give accurate answers, explain uncertainty, and keep responses appropriate for a general audience. Do not claim to have performed actions you cannot perform."
+              }]
+            },
+            contents: messages,
+            generationConfig: { temperature: 0.7, maxOutputTokens: 900 }
+          })
+        }
+      );
+
+      data = await apiResponse.json().catch(() => ({}));
+      if (apiResponse.ok) break;
+
+      lastStatus = apiResponse.status;
+      console.error("Gemini model request failed:", model, apiResponse.status, data.error?.message || "Unknown API error");
+
+      if (apiResponse.status === 503) continue;
       if ([400, 403, 404].includes(apiResponse.status)) {
         return res.status(502).json({ error: "Gemini could not accept this request. Check the API key, model access, and API settings." });
       }
       if (apiResponse.status === 429) {
-        return res.status(429).json({ error: "The AI service has reached a usage limit or is receiving too many requests. Please wait and try again." });
+        return res.status(429).json({ error: "The AI service has reached a usage limit. Please wait and try again." });
       }
       return res.status(502).json({ error: "The AI service is temporarily unavailable. Please try again shortly." });
+    }
+
+    if (lastStatus === 503) {
+      return res.status(503).json({ error: "All available AI models are temporarily busy. Please try again in a minute." });
     }
 
     const reply = (data.candidates || [])
@@ -75,7 +96,7 @@ app.post("/api/chat", async (req, res) => {
       .trim();
 
     if (!reply) return res.status(502).json({ error: "The AI did not return a text answer. Please try rephrasing." });
-    res.json({ reply, mode: "live", model: GEMINI_MODEL });
+    res.json({ reply, mode: "live", model: usedModel });
   } catch (error) {
     console.error("Gemini connection error:", error.message);
     res.status(502).json({ error: "JARVIS could not connect to the AI service. Please try again." });
