@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Spear: Open Palm to Shatter</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#05030a;font-family:system-ui,-apple-system,sans-serif}
+  #hud{position:fixed;left:16px;bottom:16px;z-index:2;color:#cfd8ff;background:rgba(10,8,25,.65);
+       padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.5;border:1px solid #2a2350}
+  #hud button{margin-top:6px;background:linear-gradient(90deg,#7b5cff,#ff5ccf);border:0;color:#fff;
+       padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+  #video{position:fixed;right:16px;bottom:16px;width:220px;border-radius:14px;z-index:2;
+       transform:scaleX(-1);display:none;opacity:.75;border:1px solid #2a2350}
+</style>
+</head>
+<body>
+<video id="video" playsinline muted></video>
+<div id="hud">
+  <div id="status">Click or press Space to shatter. Enable hand tracking to use your palm.</div>
+  <button id="cam">Enable hand tracking</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js"></script>
+<script>
+const rnd = (a, b) => a + Math.random() * (b - a);
+const randUnit = () => new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize();
+const statusEl = document.getElementById('status');
+
+// ---------- Scene ----------
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x05030a, 0.035);
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1,100);
+camera.position.set(0, 0.2, 7);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.domElement.style.cssText = 'position:fixed;inset:0';
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0x6070a0, 0.8));
+const key = new THREE.DirectionalLight(0xffffff, 1.4);
+key.position.set(3, 5, 4);
+scene.add(key);
+const rim = new THREE.PointLight(0x7aa2ff, 3, 20);
+rim.position.set(-4, 2, 3);
+scene.add(rim);
+const magenta = new THREE.PointLight(0xff5ccf, 2, 20);
+magenta.position.set(4, -2, 3);
+scene.add(magenta);
+const flashLight = new THREE.PointLight(0xffd27a, 0, 12);
+scene.add(flashLight);
+let flash = 0;
+
+// Starfield
+{
+  const g = new THREE.BufferGeometry();
+  const p = [];
+  for (let i = 0; i < 700; i++) p.push(rnd(-25, 25), rnd(-15, 15), rnd(-30, 5));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.05, transparent: true, opacity: 0.7 })));
+}
+
+// ---------- Spear (built from pieces so it can shatter) ----------
+const spear = new THREE.Group();
+spear.position.y = -0.4;
+spear.rotation.z = 0.1;
+scene.add(spear);
+
+const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.7 });
+const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, roughness: 0.25 });
+const steelMat = new THREE.MeshStandardMaterial({
+  color: 0xdfe7f5, metalness: 1, roughness: 0.12,
+  emissive: 0x3355aa, emissiveIntensity: 0.2, side: THREE.DoubleSide
+});
+
+const pieces = [];
+let shattered = false;
+
+function addPiece(geo, mat, x, y, z) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.userData = {
+    homePos: m.position.clone(),
+    homeQ: m.quaternion.clone(),
+    burstPos: new THREE.Vector3(),
+    burstQ: new THREE.Quaternion(),
+    spinAxis: randUnit(),
+    spinSpeed: 0
+  };
+  spear.add(m);
+  pieces.push(m);
+  return m;
+}
+
+// Shaft: 12 wooden segments
+const SEG = 12, SHAFT = 2.6;
+for (let i = 0; i < SEG; i++) {
+  const L = SHAFT / SEG;
+  addPiece(new THREE.CylinderGeometry(0.045, 0.045, L * 0.98, 10), woodMat, 0, -SHAFT / 2 + L * (i + 0.5), 0);
+}
+// Gold wraps
+for (const y of [-0.9, -0.45, 0.9]) {
+  const g = new THREE.TorusGeometry(0.06, 0.015, 8, 18);
+  g.rotateX(Math.PI / 2);
+  addPiece(g, goldMat, 0, y, 0);
+}
+// Pommel and guard
+addPiece(new THREE.SphereGeometry(0.075, 14, 10), goldMat, 0, -1.36, 0);
+addPiece(new THREE.BoxGeometry(0.46, 0.07, 0.1), goldMat, 0, 1.3, 0);
+
+// Blade: 4 faceted triangles meeting at the tip
+const BW = 0.17, Y0 = 1.33, Y1 = 2.4;
+for (let k = 0; k < 4; k++) {
+  const a0 = k * Math.PI / 2, a1 = (k + 1) * Math.PI / 2;
+  const P = [
+    [BW * Math.cos(a0), Y0, BW * Math.sin(a0)],
+    [BW * Math.cos(a1), Y0, BW * Math.sin(a1)],
+    [0, Y1, 0]
+  ];
+  const c = P.reduce((s, p) => [s[0] + p[0] / 3, s[1] + p[1] / 3, s[2] + p[2] / 3], [0, 0, 0]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(
+    P.flatMap(p => [p[0] - c[0], p[1] - c[1], p[2] - c[2]]), 3));
+  g.computeVertexNormals();
+  addPiece(g, steelMat, c[0], c[1], c[2]);
+}
+
+// ---------- Sparks ----------
+const SP = 300;
+const spPos = new Float32Array(SP * 3).fill(-999);
+const spVel = new Float32Array(SP * 3);
+const spLife = new Float32Array(SP);
+const spGeo = new THREE.BufferGeometry();
+spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+scene.add(new THREE.Points(spGeo, new THREE.PointsMaterial({
+  color: 0xffc86b, size: 0.07, transparent: true,
+  blending: THREE.AdditiveBlending, depthWrite: false
+})));
+let spCursor = 0;
+function emit(pos, n) {
+  for (let i = 0; i < n; i++) {
+    const j = spCursor;
+    spCursor = (spCursor + 1) % SP;
+    spPos[j * 3] = pos.x; spPos[j * 3 + 1] = pos.y; spPos[j * 3 + 2] = pos.z;
+    const v = randUnit().multiplyScalar(rnd(0.8, 3));
+    spVel[j * 3] = v.x; spVel[j * 3 + 1] = v.y; spVel[j * 3 + 2] = v.z;
+    spLife[j] = 1;
+  }
+}
+
+// ---------- Shatter / rebuild ----------
+function shatter() {
+  if (shattered) return;
+  shattered = true;
+  flash = 5;
+  statusEl.textContent = 'Shattered. Make a fist or press Space to rebuild.';
+  for (const p of pieces) {
+    const u = p.userData;
+    const dir = randUnit();
+    dir.y += rnd(0.2, 0.7);
+    dir.normalize();
+    u.burstPos.copy(u.homePos).addScaledVector(dir, rnd(1.8, 3.6));
+    u.burstQ.copy(p.quaternion);
+    u.spinAxis = randUnit();
+    u.spinSpeed = rnd(2, 6);
+    emit(p.getWorldPosition(new THREE.Vector3()), 6);
+  }
+}
+
+function assemble() {
+  if (!shattered) return;
+  shattered = false;
+  flash = 3;
+  statusEl.textContent = 'Rebuilt. Open your palm to shatter it again.';
+  for (const p of pieces) emit(p.getWorldPosition(new THREE.Vector3()), 3);
+}
+
+// ---------- Hand tracking ----------
+let palm = null, openN = 0, closeN = 0;
+
+function onResults(res) {
+  const lm = res.multiHandLandmarks && res.multiHandLandmarks[0];
+  if (!lm) { palm = null; openN = closeN = 0; return; }
+  palm = lm[9];
+  const w = lm[0];
+  let up = 0;
+  for (const [tip, pip] of [[8, 6], [12, 10], [16, 14], [20, 18]]) {
+    const dTip = Math.hypot(lm[tip].x - w.x, lm[tip].y - w.y);
+    const dPip = Math.hypot(lm[pip].x - w.x, lm[pip].y - w.y);
+    if (dTip > dPip * 1.3) up++;
+  }
+  if (up >= 4) { openN++; closeN = 0; }
+  else if (up <= 1) { closeN++; openN = 0; }
+  else { openN = closeN = 0; }
+  if (openN >= 6) shatter();
+  if (closeN >= 6) assemble();
+}
+
+document.getElementById('cam').onclick = async () => {
+  const btn = document.getElementById('cam');
+  try {
+    const video = document.getElementById('video');
+    const hands = new Hands({
+      locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`
+    });
+    hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
+    hands.onResults(onResults);
+    const cam = new Camera(video, {
+      onFrame: async () => { await hands.send({ image: video }); },
+      width: 640, height: 480
+    });
+    await cam.start();
+    video.style.display = 'block';
+    btn.style.display = 'none';
+    statusEl.textContent = 'Open palm = shatter. Fist = rebuild. Move your hand to aim the spear.';
+  } catch (e) {
+    statusEl.textContent = 'Camera unavailable. Use Space or click instead.';
+  }
+};
+
+// Keyboard / mouse fallback
+const toggle = () => (shattered ? assemble() : shatter());
+renderer.domElement.addEventListener('pointerdown', toggle);
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); toggle(); }
+});
+
+// ---------- Animate ----------
+const clock = new THREE.Clock();
+const tmpQ = new THREE.Quaternion();
+let t = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  t += dt;
+
+  // Spear follows the palm (mirrored to match the flipped preview)
+  const tx = palm ? (0.5 - palm.x) * 5 : 0;
+  const ty = palm ? (0.5 - palm.y) * 3 - 0.4 : -0.4 + Math.sin(t * 1.5) * 0.12;
+  spear.position.x += (tx - spear.position.x) * (1 - Math.exp(-dt * 6));
+  spear.position.y += (ty - spear.position.y) * (1 - Math.exp(-dt * 6));
+  spear.rotation.y += dt * (shattered ? 0.15 : 0.5);
+
+  // Pieces fly apart or snap back
+  const kFly = 1 - Math.exp(-dt * 3);
+  const kHome = 1 - Math.exp(-dt * 6);
+  for (const p of pieces) {
+    const u = p.userData;
+    if (shattered) {
+      tmpQ.setFromAxisAngle(u.spinAxis, u.spinSpeed * dt);
+      u.burstQ.premultiply(tmpQ);
+      p.position.lerp(u.burstPos, kFly);
+      p.quaternion.slerp(u.burstQ, kFly);
+    } else {
+      p.position.lerp(u.homePos, kHome);
+      p.quaternion.slerp(u.homeQ, kHome);
+    }
+  }
+
+  // Blade glows while shattered
+  steelMat.emissiveIntensity += ((shattered ? 0.9 : 0.2) - steelMat.emissiveIntensity) * kHome;
+
+  // Flash light
+  flash *= Math.exp(-dt * 5);
+  flashLight.intensity = flash * 3;
+  flashLight.position.set(spear.position.x, spear.position.y, 1.5);
+
+  // Sparks
+  for (let j = 0; j < SP; j++) {
+    if (spLife[j] <= 0) continue;
+    spLife[j] -= dt * 1.6;
+    spVel[j * 3 + 1] -= dt * 2;
+    for (let a = 0; a < 3; a++) spPos[j * 3 + a] += spVel[j * 3 + a] * dt;
+    if (spLife[j] <= 0) spPos[j * 3 + 1] = -999;
+  }
+  spGeo.attributes.position.needsUpdate = true;
+
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
