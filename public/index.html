@@ -85,6 +85,27 @@ footer{letter-spacing:.22em;color:#7399b5}
 @media(max-width:850px){.orb-area{height:330px}.orb{width:205px;height:205px}}
 @media(max-width:520px){.orb-area{height:265px}.orb{width:160px;height:160px}.orb:before{inset:-18px}.orb:after{inset:-33px}.welcome h1{letter-spacing:.15em}}
 
+/* ORB DETAIL UPGRADE */
+.orb-core{position:relative}
+.hud-ring{position:absolute;border-radius:50%;pointer-events:none}
+.hud-ring.r1{inset:-13%;border:1px dashed #8df5ffaa;animation:orbit 32s linear infinite}
+.hud-ring.r2{inset:-21%;background:repeating-conic-gradient(from 0deg,#8df5ffd9 0deg 1.4deg,transparent 1.4deg 6deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px),#000 calc(100% - 2px),transparent 100%);mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px),#000 calc(100% - 2px),transparent 100%);animation:orbit 60s linear infinite reverse}
+.hud-ring.r3{inset:-30%;border:2px solid transparent;border-top-color:#72eaff;border-right-color:#328dff66;animation:orbit 8s linear infinite}
+.hud-sweep{position:absolute;inset:-4%;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg,#8df5ff3d 35deg,transparent 80deg);mix-blend-mode:screen;animation:orbit 5s linear infinite;pointer-events:none}
+.hud-orbit{position:absolute;inset:-17%;border-radius:50%;animation:orbit 7s linear infinite;pointer-events:none}
+.hud-orbit.b{animation-duration:13s;animation-direction:reverse}
+.hud-orbit i{position:absolute;top:-3px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#eafcff;box-shadow:0 0 10px #8df5ff,0 0 24px #328dff}
+.hud-orbit.b i{top:50%;left:auto;right:-2px;margin:-2px 0 0;width:4px;height:4px;background:#72eaff}
+.hud-label{position:absolute;display:flex;align-items:center;gap:7px;font-size:.6rem;letter-spacing:.2em;color:#9ff0ff;text-shadow:0 0 10px #22bfff;white-space:nowrap;pointer-events:none}
+.hud-label:before{content:"";width:5px;height:5px;border-radius:50%;background:#4df0a8;box-shadow:0 0 8px #4df0a8;animation:blink 1.6s ease-in-out infinite}
+.hud-label.l1{top:10%;left:-60%}.hud-label.l2{top:46%;right:-64%}.hud-label.l3{bottom:10%;left:-52%}
+@keyframes blink{50%{opacity:.2}}
+.orb.listening .hud-orbit,.orb.listening .hud-sweep{animation-duration:1.6s}
+.orb.listening .hud-ring.r2{animation-duration:14s}
+.orb.speaking .hud-ring.r1{border-color:#e9fdffcc}
+.orb.speaking .hud-sweep{opacity:1;animation-duration:2s}
+.orb.speaking .hud-orbit i{background:#fff;box-shadow:0 0 14px #fff,0 0 30px #8df5ff}
+@media(max-width:520px){.hud-label{display:none}}
 </style>
 </head>
 <body>
@@ -100,7 +121,7 @@ footer{letter-spacing:.22em;color:#7399b5}
 <section class="workspace hidden" id="workspace">
 <div class="stage">
 <div class="stage-label">JARVIS NEURAL CORE</div>
-<div class="orb-area"><div class="orb" id="orb" role="img" aria-label="Animated JARVIS blue energy orb"><div class="orb-core"></div></div></div>
+<div class="orb-area"><div class="orb" id="orb" role="img" aria-label="Animated JARVIS blue energy orb"><div class="orb-core"></div><div class="hud-ring r1"></div><div class="hud-ring r2"></div><div class="hud-ring r3"></div><div class="hud-sweep"></div><div class="hud-orbit"><i></i></div><div class="hud-orbit b"><i></i></div><div class="hud-label l1">NEURAL LINK</div><div class="hud-label l2">CORE ACTIVE</div><div class="hud-label l3">AI ONLINE</div></div></div>
 <div class="assistant-state" id="assistant-state">SYSTEM STANDBY</div>
 <div class="caption" id="caption" aria-live="polite">Hello. I'm JARVIS. What can I help you with?</div>
 <div class="stage-actions"><button class="pill primary hidden" id="talk-button">🎙 START TALKING</button><button class="pill" id="voice-toggle">VOICE: ON</button><label for="voice-select" class="hidden" id="voice-select-label" style="align-self:center;color:#9edcf0;font-size:.75rem">VOICE</label><select class="voice-select" id="voice-select" aria-label="Choose JARVIS voice"><option>Loading voices…</option></select></div>
@@ -119,7 +140,11 @@ footer{letter-spacing:.22em;color:#7399b5}
 <script>
 const welcome=document.getElementById("welcome"),workspace=document.getElementById("workspace"),messages=document.getElementById("messages"),form=document.getElementById("chat-form"),input=document.getElementById("message-input"),sendButton=document.getElementById("send-button"),orb=document.getElementById("orb"),caption=document.getElementById("caption"),assistantState=document.getElementById("assistant-state"),typing=document.getElementById("typing");
 let voiceEnabled=true,mode="text",recognition=null,listening=false,webSearchEnabled=false;
-const conversation=[];\nconst voiceSelect=document.getElementById("voice-select");\nfunction refreshVoices(){if(!("speechSynthesis"in window))return;const voices=window.speechSynthesis.getVoices();if(!voices.length)return;const british=voices.filter(v=>/^en[-_]GB$/i.test(v.lang));const english=voices.filter(v=>/^en([_-]|$)/i.test(v.lang));const choices=british.length?british:(english.length?english:voices);voiceSelect.replaceChildren();choices.forEach(v=>{const option=document.createElement("option");option.value=v.voiceURI;option.textContent=v.name+" ("+v.lang+")";voiceSelect.appendChild(option)});const saved=localStorage.getItem("jarvisVoiceURI");const preferred=choices.find(v=>v.voiceURI===saved&&/^en[-_]GB$/i.test(v.lang))||choices.find(v=>/natural|neural/i.test(v.name))||choices.find(v=>/daniel|ryan|george|james|oliver|arthur|brian|google.*uk.*english.*male|microsoft.*(uk|united kingdom).*male/i.test(v.name))||choices[0];voiceSelect.value=preferred.voiceURI}\nif("speechSynthesis"in window){refreshVoices();window.speechSynthesis.onvoiceschanged=refreshVoices}\nvoiceSelect.addEventListener("change",()=>localStorage.setItem("jarvisVoiceURI",voiceSelect.value));
+const conversation=[];
+const voiceSelect=document.getElementById("voice-select");
+function refreshVoices(){if(!("speechSynthesis"in window))return;const voices=window.speechSynthesis.getVoices();if(!voices.length)return;const british=voices.filter(v=>/^en[-_]GB$/i.test(v.lang));const english=voices.filter(v=>/^en([_-]|$)/i.test(v.lang));const choices=british.length?british:(english.length?english:voices);voiceSelect.replaceChildren();choices.forEach(v=>{const option=document.createElement("option");option.value=v.voiceURI;option.textContent=v.name+" ("+v.lang+")";voiceSelect.appendChild(option)});const saved=localStorage.getItem("jarvisVoiceURI");const preferred=choices.find(v=>v.voiceURI===saved&&/^en[-_]GB$/i.test(v.lang))||choices.find(v=>/natural|neural/i.test(v.name))||choices.find(v=>/daniel|ryan|george|james|oliver|arthur|brian|google.*uk.*english.*male|microsoft.*(uk|united kingdom).*male/i.test(v.name))||choices[0];voiceSelect.value=preferred.voiceURI}
+if("speechSynthesis"in window){refreshVoices();window.speechSynthesis.onvoiceschanged=refreshVoices}
+voiceSelect.addEventListener("change",()=>localStorage.setItem("jarvisVoiceURI",voiceSelect.value));
 function addMessage(text,who,sources=[],queries=[]){const item=document.createElement("div");item.className="bubble "+who;const body=document.createElement("div");body.textContent=text;item.appendChild(body);if(who==="bot"&&queries.length){const q=document.createElement("div");q.style.cssText="margin-top:12px;color:#9bc9dc;font-size:.78rem";q.textContent="Searches: "+queries.join(" • ");item.appendChild(q)}if(who==="bot"&&sources.length){const list=document.createElement("div");list.style.cssText="margin-top:10px;padding-top:9px;border-top:1px solid #ffffff22;font-size:.8rem";const heading=document.createElement("div");heading.textContent="SOURCES";heading.style.cssText="color:#8df5ff;letter-spacing:.12em;margin-bottom:6px;font-weight:700";list.appendChild(heading);sources.forEach(source=>{const a=document.createElement("a");a.href=source.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=source.title;a.style.cssText="display:block;color:#9bdcff;margin:5px 0;text-decoration:underline";list.appendChild(a)});item.appendChild(list)}messages.appendChild(item);messages.scrollTop=messages.scrollHeight}
 function setState(label){assistantState.textContent=label}
 function speak(text){caption.textContent=text;if(!voiceEnabled||!("speechSynthesis"in window)){orb.classList.remove("speaking");return}window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);const selectedVoice=window.speechSynthesis.getVoices().find(v=>v.voiceURI===voiceSelect.value);if(selectedVoice)utterance.voice=selectedVoice;utterance.rate=0.86;utterance.pitch=0.88;utterance.volume=1;utterance.onstart=()=>{orb.classList.add("speaking");setState("JARVIS SPEAKING")};utterance.onend=()=>{orb.classList.remove("speaking");setState("SYSTEM ONLINE")};utterance.onerror=()=>{orb.classList.remove("speaking");setState("SYSTEM ONLINE")};window.speechSynthesis.speak(utterance)}
