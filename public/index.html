@@ -173,6 +173,14 @@ footer{letter-spacing:.22em;color:#7399b5}
 @media(max-width:520px){.reactor-halo.halo-b{inset:-38%}.reactor-cage{width:80%;margin-left:-40%}.reactor-shard{transform:scale(.75)}}
 @media(prefers-reduced-motion:reduce){.reactor-assembly *,.reactor-assembly{animation:none!important}}
 
+
+/* CAMERA HAND-TRACKING CONTROLS */
+#hand-toggle{border-color:#50cde888;color:#a8f5ff}
+#hand-toggle.active{background:linear-gradient(120deg,#0e684f,#0b3447);border-color:#67ffd1;color:#d8fff3;box-shadow:0 0 18px #35e7b544}
+.orb.hand-controlled{transform:translate3d(var(--hand-x,0px),var(--hand-y,0px),0) rotate(var(--hand-rot,0deg)) scale(var(--hand-scale,1));transition:transform .12s ease-out}
+.orb.hand-controlled.speaking,.orb.hand-controlled.listening{transition:filter .15s}
+@media(max-width:850px){#hand-toggle{font-size:.76rem;padding:9px 12px}}
+
 </style>
 </head>
 <body>
@@ -202,7 +210,7 @@ footer{letter-spacing:.22em;color:#7399b5}
 </div><div class="hud-ring r1"></div><div class="hud-ring r2"></div><div class="hud-ring r3"></div><div class="hud-sweep"></div><div class="hud-orbit"><i></i></div><div class="hud-orbit b"><i></i></div><div class="hud-label l1">NEURAL LINK</div><div class="hud-label l2">CORE ACTIVE</div><div class="hud-label l3">AI ONLINE</div></div></div>
 <div class="assistant-state" id="assistant-state">SYSTEM STANDBY</div>
 <div class="caption" id="caption" aria-live="polite">Hello. I'm JARVIS. What can I help you with?</div>
-<div class="stage-actions"><button class="pill primary hidden" id="talk-button">🎙 START TALKING</button><button class="pill" id="voice-toggle">VOICE: ON</button><label for="voice-select" class="hidden" id="voice-select-label" style="align-self:center;color:#9edcf0;font-size:.75rem">VOICE</label><select class="voice-select" id="voice-select" aria-label="Choose JARVIS voice"><option>Loading voices…</option></select></div>
+<div class="stage-actions"><button class="pill primary hidden" id="talk-button">🎙 START TALKING</button><button class="pill" id="voice-toggle">VOICE: ON</button><button class="pill" id="hand-toggle" type="button" aria-pressed="false">✋ HAND CONTROL: OFF</button><video id="hand-camera" autoplay playsinline muted class="hidden" aria-hidden="true"></video><label for="voice-select" class="hidden" id="voice-select-label" style="align-self:center;color:#9edcf0;font-size:.75rem">VOICE</label><select class="voice-select" id="voice-select" aria-label="Choose JARVIS voice"><option>Loading voices…</option></select></div>
 <button class="back" id="back-button">← Change mode</button>
 </div>
 <div class="chat-panel">
@@ -239,6 +247,75 @@ form.addEventListener("submit",event=>{event.preventDefault();sendMessage(input.
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 const micButton=document.getElementById("mic-button"),talkButton=document.getElementById("talk-button");
 if(SpeechRecognition){recognition=new SpeechRecognition();recognition.lang="en-IN";recognition.interimResults=false;recognition.maxAlternatives=1;recognition.onstart=()=>{listening=true;orb.classList.add("listening");setState("LISTENING…");caption.textContent="I'm listening. Go ahead."};recognition.onend=()=>{listening=false;orb.classList.remove("listening");if(assistantState.textContent==="LISTENING…")setState("VOICE MODE READY")};recognition.onresult=event=>{const transcript=event.results[0][0].transcript.trim();if(/^(hey\s+)?jarvis[.!?\s]*$/i.test(transcript)){introduceToJudges();return}input.value=transcript;sendMessage(input.value)};recognition.onerror=()=>{caption.textContent="I couldn't hear that clearly. Please try again or type your message.";setState("VOICE INPUT UNAVAILABLE")};const beginListening=()=>{if(!recognition||listening)return;try{recognition.start()}catch(_e){}};micButton.addEventListener("click",beginListening);talkButton.addEventListener("click",beginListening)}else{micButton.disabled=true;talkButton.disabled=true;caption.textContent="Voice input is not supported in this browser. Text chat is still available."}
+
+/* JARVIS HAND CONTROL — camera frames are processed locally in this browser */
+const handToggle=document.getElementById("hand-toggle");
+const handVideo=document.getElementById("hand-camera");
+let handStream=null,handTracker=null,handLoop=0,handBusy=false,handEnabled=false,lastHandSeen=0;
+const handDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+function resetHandPose(){orb.style.setProperty("--hand-x","0px");orb.style.setProperty("--hand-y","0px");orb.style.setProperty("--hand-rot","0deg");orb.style.setProperty("--hand-scale","1");orb.classList.remove("hand-controlled")}
+function handleHandResults(results){
+  const hand=results.multiHandLandmarks&&results.multiHandLandmarks[0];
+  if(!hand){if(Date.now()-lastHandSeen>650){orb.style.setProperty("--hand-scale","1");orb.style.setProperty("--hand-x","0px");orb.style.setProperty("--hand-y","0px");orb.style.setProperty("--hand-rot","0deg")}return}
+  lastHandSeen=Date.now();orb.classList.add("hand-controlled");
+  const wrist=hand[0],palm=hand[9],tips=[8,12,16,20],pips=[6,10,14,18];
+  const extended=tips.filter((tip,i)=>handDistance(hand[tip],wrist)>handDistance(hand[pips[i]],wrist)*1.12).length;
+  const openPalm=extended>=3;
+  const palmSize=Math.max(.08,handDistance(wrist,palm));
+  const scale=openPalm?1.42:.68;
+  const centerX=(hand[0].x+hand[5].x+hand[17].x)/3;
+  const centerY=(hand[0].y+hand[5].y+hand[17].y)/3;
+  const moveX=Math.max(-1,Math.min(1,(.5-centerX)*2));
+  const moveY=Math.max(-1,Math.min(1,(.5-centerY)*2));
+  const palmAngle=Math.atan2(hand[5].y-hand[17].y,hand[5].x-hand[17].x)*180/Math.PI;
+  const rotation=Math.max(-65,Math.min(65,(palmAngle-0)*.8));
+  orb.style.setProperty("--hand-scale",String(scale));
+  orb.style.setProperty("--hand-x",(moveX*42).toFixed(1)+"px");
+  orb.style.setProperty("--hand-y",(moveY*38).toFixed(1)+"px");
+  orb.style.setProperty("--hand-rot",rotation.toFixed(1)+"deg");
+  setState(openPalm?"HOLOGRAM EXPANDED — OPEN PALM":"HOLOGRAM COMPRESSED — FIST");
+  caption.textContent=openPalm?"Open palm detected. Reactor expanding.":"Closed fist detected. Reactor contracting.";
+}
+async function loadHandTracker(){
+  if(handTracker)return handTracker;
+  if(!window.Hands){
+    await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js";s.crossOrigin="anonymous";s.onload=resolve;s.onerror=()=>reject(new Error("Hand-tracking library couldn't load. Check your internet connection."));document.head.appendChild(s)});
+  }
+  handTracker=new window.Hands({locateFile:file=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands/"+file});
+  handTracker.setOptions({maxNumHands:1,modelComplexity:1,minDetectionConfidence:.65,minTrackingConfidence:.6});
+  handTracker.onResults(handleHandResults);
+  return handTracker;
+}
+async function stopHandControl(){
+  handEnabled=false;cancelAnimationFrame(handLoop);
+  if(handStream)handStream.getTracks().forEach(track=>track.stop());
+  handStream=null;handVideo.srcObject=null;handBusy=false;
+  handToggle.classList.remove("active");handToggle.setAttribute("aria-pressed","false");handToggle.textContent="✋ HAND CONTROL: OFF";
+  resetHandPose();setState("SYSTEM ONLINE");
+}
+async function runHandFrames(){
+  if(!handEnabled)return;
+  if(handVideo.readyState>=2&&!handBusy){handBusy=true;try{await handTracker.send({image:handVideo})}catch(error){console.warn("Hand tracking frame failed",error)}finally{handBusy=false}}
+  if(handEnabled)handLoop=requestAnimationFrame(runHandFrames);
+}
+handToggle.addEventListener("click",async()=>{
+  if(handEnabled){await stopHandControl();return}
+  handToggle.disabled=true;handToggle.textContent="LOADING CAMERA…";
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Camera access needs a secure HTTPS connection and a supported browser.");
+    const tracker=await loadHandTracker();
+    handStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},audio:false});
+    handVideo.srcObject=handStream;await handVideo.play();handEnabled=true;
+    handToggle.classList.add("active");handToggle.setAttribute("aria-pressed","true");handToggle.textContent="✋ HAND CONTROL: ON";
+    setState("CAMERA ACTIVE — SHOW YOUR HAND");caption.textContent="Show an open palm to expand the reactor, make a fist to compress it, and move or rotate your hand to control the hologram.";
+    runHandFrames();
+  }catch(error){
+    await stopHandControl();caption.textContent=error.name==="NotAllowedError"?"Camera permission was blocked. Allow camera access in your browser settings, then try again.":(error.message||"Could not start hand control.");
+    setState("CAMERA UNAVAILABLE");addMessage("Hand control: "+caption.textContent,"bot");
+  }finally{handToggle.disabled=false}
+});
+window.addEventListener("pagehide",()=>{if(handStream)handStream.getTracks().forEach(track=>track.stop())});
+
 fetch("/api/health").then(r=>r.json()).then(data=>{document.getElementById("system-status").textContent=data.status==="online"?"SYSTEM ONLINE":"SYSTEM CHECK"}).catch(()=>{document.getElementById("system-status").textContent="CONNECTION CHECK"});
 </script>
 </body>
