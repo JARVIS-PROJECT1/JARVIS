@@ -177,7 +177,7 @@ footer{letter-spacing:.22em;color:#7399b5}
 /* CAMERA HAND-TRACKING CONTROLS */
 #hand-toggle{border-color:#50cde888;color:#a8f5ff}
 #hand-toggle.active{background:linear-gradient(120deg,#0e684f,#0b3447);border-color:#67ffd1;color:#d8fff3;box-shadow:0 0 18px #35e7b544}
-.orb.hand-controlled{transform:translate3d(var(--hand-x,0px),var(--hand-y,0px),0) rotate(var(--hand-rot,0deg)) scale(var(--hand-scale,1));transition:transform .12s ease-out}
+.orb.hand-controlled{transform:rotate(var(--hand-rot,0deg))!important;transition:transform .18s ease-out}
 .orb.hand-controlled.speaking,.orb.hand-controlled.listening{transition:filter .15s}
 @media(max-width:850px){#hand-toggle{font-size:.76rem;padding:9px 12px}}
 
@@ -319,28 +319,45 @@ function handleHandResults(results){
   const hand=results.multiHandLandmarks&&results.multiHandLandmarks[0];
   if(!hand){
     gestureCandidate="";gestureFrames=0;
-    if(Date.now()-lastHandSeen>900){reactorOpen=false;orb.classList.remove("reactor-exploded","hand-controlled");orb.style.setProperty("--hand-rot","0deg")}
+    if(Date.now()-lastHandSeen>1100){
+      reactorOpen=false;
+      orb.classList.remove("reactor-exploded","hand-controlled");
+      orb.style.setProperty("--hand-rot","0deg");
+      setState("CAMERA ACTIVE — SHOW YOUR HAND");
+    }
     return;
   }
   lastHandSeen=Date.now();
-  const wrist=hand[0],tips=[8,12,16,20],pips=[6,10,14,18],mcps=[5,9,13,17];
-  // Compare each fingertip with its own middle joint, normalized by palm size.
-  const palmSize=Math.max(handDistance(hand[0],hand[9]),0.001);
-  const extended=tips.filter((tip,i)=>handDistance(hand[tip],hand[mcps[i]])>palmSize*1.12 &&
-    handDistance(hand[tip],wrist)>handDistance(hand[pips[i]],wrist)*1.08).length;
+
+  // Classify the four fingers by how far each tip extends beyond its PIP joint.
+  // Ratios are relative to the wrist, so the test works at different camera distances.
+  const wrist=hand[0],tips=[8,12,16,20],pips=[6,10,14,18];
+  const extended=tips.reduce((count,tip,i)=>{
+    const tipReach=handDistance(hand[tip],wrist);
+    const jointReach=handDistance(hand[pips[i]],wrist);
+    return count+(tipReach>jointReach*1.18?1:0);
+  },0);
   const nextGesture=extended>=3?"open":extended<=1?"closed":"hold";
-  if(nextGesture!=="hold"){
-    if(nextGesture===gestureCandidate)gestureFrames++;else{gestureCandidate=nextGesture;gestureFrames=1}
-    // Require a few consecutive camera frames so the reactor doesn't flicker.
-    if(gestureFrames>=4)reactorOpen=nextGesture==="open";
-  }else{gestureCandidate="";gestureFrames=0}
+
+  // Debounce gestures to prevent rapid open/closed switching from noisy frames.
+  if(nextGesture==="hold"){
+    gestureCandidate="";
+    gestureFrames=0;
+  }else if(nextGesture===gestureCandidate){
+    gestureFrames=Math.min(gestureFrames+1,8);
+  }else{
+    gestureCandidate=nextGesture;
+    gestureFrames=1;
+  }
+  if(gestureFrames>=5)reactorOpen=gestureCandidate==="open";
+
+  // Only rotate the reactor; never translate or scale it with hand position.
   const palmAngle=Math.atan2(hand[5].y-hand[17].y,hand[5].x-hand[17].x)*180/Math.PI;
-  const rotation=Math.max(-90,Math.min(90,palmAngle));
+  const rotation=Math.max(-75,Math.min(75,palmAngle));
   orb.classList.add("hand-controlled");
   orb.classList.toggle("reactor-exploded",reactorOpen);
   orb.style.setProperty("--hand-rot",rotation.toFixed(1)+"deg");
   setState(reactorOpen?"REACTOR DISASSEMBLED — OPEN PALM":"REACTOR ASSEMBLED — CLOSED FIST");
-  caption.textContent=reactorOpen?"Open palm: reactor pieces separating.":"Closed fist: reactor pieces locking together.";
 }
 async function loadHandTracker(){
   if(handTracker)return handTracker;
