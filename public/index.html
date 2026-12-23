@@ -106,6 +106,73 @@ footer{letter-spacing:.22em;color:#7399b5}
 .orb.speaking .hud-sweep{opacity:1;animation-duration:2s}
 .orb.speaking .hud-orbit i{background:#fff;box-shadow:0 0 14px #fff,0 0 30px #8df5ff}
 @media(max-width:520px){.hud-label{display:none}}
+
+/* REACTOR CORE — independently animated mechanical assembly */
+.orb{isolation:isolate;overflow:visible;transform-style:preserve-3d}
+.orb:before,.orb:after{z-index:5}
+.orb-core{opacity:0;position:absolute;inset:21%;width:auto;height:auto;z-index:1}
+.reactor-assembly{position:absolute;inset:0;border-radius:50%;pointer-events:none;transform-style:preserve-3d;z-index:3}
+.reactor-halo{position:absolute;border-radius:50%;border:1px solid #7beeff55;box-shadow:0 0 18px #28bfff22,inset 0 0 18px #28bfff18}
+.halo-a{inset:-37%;border-style:dashed;animation:reactorSpin 28s linear infinite}
+.halo-b{inset:-43%;border-color:#70dfff33;transform:rotateX(68deg);animation:reactorSpin 19s linear infinite reverse}
+.reactor-cage{position:absolute;left:50%;width:74%;height:23%;margin-left:-37%;border:2px solid #9cf5ffb0;border-radius:50%;background:linear-gradient(90deg,#0a2e5b88,#8ceeff25,#09265399);box-shadow:0 0 18px #43d8ff66,inset 0 0 16px #8df5ff44;z-index:6}
+.reactor-cage i{position:absolute;top:48%;width:8px;height:8px;border-radius:50%;background:#e8fdff;box-shadow:0 0 12px #7beeff;transform:translateY(-50%)}
+.reactor-cage i:nth-child(1){left:12%}.reactor-cage i:nth-child(2){left:37%}.reactor-cage i:nth-child(3){right:37%}.reactor-cage i:nth-child(4){right:12%}
+.cage-top{top:4%;animation:cageFloatTop 3.6s ease-in-out infinite}
+.cage-bottom{bottom:4%;animation:cageFloatBottom 3.6s ease-in-out infinite}
+.reactor-fin{position:absolute;left:50%;top:50%;width:18%;height:37%;margin:-18.5% 0 0 -9%;transform-origin:50% 50%;clip-path:polygon(50% 0,100% 25%,72% 100%,28% 100%,0 25%);background:linear-gradient(145deg,#d4fbff 0%,#4bdcff 20%,#1264b9 58%,#071a3d 100%);border:1px solid #b8faff;filter:drop-shadow(0 0 8px #31caff);opacity:.88;z-index:4}
+.fin-a{transform:rotate(0deg) translateY(-78%);animation:finA 4.8s ease-in-out infinite}
+.fin-b{transform:rotate(60deg) translateY(-78%);animation:finB 5.4s ease-in-out infinite}
+.fin-c{transform:rotate(120deg) translateY(-78%);animation:finC 4.5s ease-in-out infinite}
+.fin-d{transform:rotate(180deg) translateY(-78%);animation:finD 5.1s ease-in-out infinite}
+.fin-e{transform:rotate(240deg) translateY(-78%);animation:finE 4.7s ease-in-out infinite}
+.fin-f{transform:rotate(300deg) translateY(-78%);animation:finF 5.6s ease-in-out infinite}
+.reactor-rail{position:absolute;left:50%;top:50%;width:2px;height:86%;margin-top:-43%;background:linear-gradient(transparent,#8df5ff,#328dff,transparent);box-shadow:0 0 10px #3acfff;opacity:.8}
+.rail-a{transform:rotate(32deg);animation:railPulse 2.7s ease-in-out infinite}
+.rail-b{transform:rotate(-32deg);animation:railPulse 3.3s ease-in-out infinite reverse}
+.reactor-shard{position:absolute;left:50%;top:50%;width:13px;height:27px;background:linear-gradient(#e7ffff,#39cfff 45%,#0b3672);clip-path:polygon(50% 0,100% 35%,65% 100%,0 58%);filter:drop-shadow(0 0 7px #46dfff);z-index:7}
+.shard-a{animation:shardA 6s ease-in-out infinite}.shard-b{animation:shardB 7s ease-in-out infinite}.shard-c{animation:shardC 5.5s ease-in-out infinite}
+.reactor-node{position:absolute;width:7px;height:7px;border-radius:50%;background:#eaffff;box-shadow:0 0 9px 3px #43dfff,0 0 22px #168dff;z-index:8}
+.node-a{left:12%;top:42%;animation:nodeDriftA 3s ease-in-out infinite}
+.node-b{right:13%;top:28%;animation:nodeDriftB 3.8s ease-in-out infinite}
+.node-c{left:27%;bottom:12%;animation:nodeDriftC 3.3s ease-in-out infinite}
+.node-d{right:25%;bottom:13%;animation:nodeDriftD 4.2s ease-in-out infinite}
+.reactor-core-shell{position:absolute;inset:27%;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 36% 30%,#fff 0%,#bafaff 5%,#52d9ff 18%,#1476dc 45%,#061d4b 75%);box-shadow:0 0 24px #c4fbff,0 0 58px #25bfff,0 0 100px #0875e9aa,inset 0 0 30px #e5ffffaa;z-index:2;animation:coreThrob 3.2s ease-in-out infinite}
+.reactor-core-light{position:absolute;inset:12%;border-radius:50%;border:1px solid #d7ffffaa;box-shadow:inset 0 0 24px #b8faff99,0 0 18px #9cf5ff77}
+.reactor-core-scan{position:absolute;left:-20%;top:-35%;width:140%;height:35%;background:linear-gradient(transparent,#d7ffff99,transparent);filter:blur(5px);animation:coreScan 3.6s ease-in-out infinite}
+.reactor-top-ring,.reactor-bottom-ring{position:absolute;left:50%;width:66%;height:18%;margin-left:-33%;border:2px solid #8df5ff99;border-radius:50%;box-shadow:0 0 15px #27cfff66;z-index:7}
+.reactor-top-ring{top:18%;animation:ringLift 3.6s ease-in-out infinite}
+.reactor-bottom-ring{bottom:18%;animation:ringDrop 3.6s ease-in-out infinite}
+@keyframes reactorSpin{to{transform:rotate(360deg)}}
+@keyframes cageFloatTop{0%,100%{transform:translate(-50%,-9px) rotateX(16deg)}50%{transform:translate(-50%,-24px) rotateX(-12deg)}}
+@keyframes cageFloatBottom{0%,100%{transform:translate(-50%,9px) rotateX(-16deg)}50%{transform:translate(-50%,24px) rotateX(12deg)}}
+@keyframes ringLift{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(-13px) scaleX(.88)}}
+@keyframes ringDrop{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(13px) scaleX(.88)}}
+@keyframes coreThrob{0%,100%{transform:scale(.94);filter:brightness(.92)}50%{transform:scale(1.06);filter:brightness(1.35)}}
+@keyframes coreScan{0%{transform:translateY(-20px);opacity:0}20%{opacity:.9}80%{opacity:.7}100%{transform:translateY(190px);opacity:0}}
+@keyframes railPulse{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes finA{0%,100%{transform:rotate(0deg) translateY(-78%) translateY(0)}50%{transform:rotate(8deg) translateY(-78%) translateY(-13px)}}
+@keyframes finB{0%,100%{transform:rotate(60deg) translateY(-78%)}50%{transform:rotate(52deg) translateY(-78%) translateY(10px)}}
+@keyframes finC{0%,100%{transform:rotate(120deg) translateY(-78%)}50%{transform:rotate(128deg) translateY(-78%) translateY(-11px)}}
+@keyframes finD{0%,100%{transform:rotate(180deg) translateY(-78%)}50%{transform:rotate(172deg) translateY(-78%) translateY(12px)}}
+@keyframes finE{0%,100%{transform:rotate(240deg) translateY(-78%)}50%{transform:rotate(248deg) translateY(-78%) translateY(-10px)}}
+@keyframes finF{0%,100%{transform:rotate(300deg) translateY(-78%)}50%{transform:rotate(292deg) translateY(-78%) translateY(13px)}}
+@keyframes shardA{0%,100%{transform:translate(-85px,-62px) rotate(0)}50%{transform:translate(-108px,-85px) rotate(160deg)}}
+@keyframes shardB{0%,100%{transform:translate(78px,-40px) rotate(30deg)}50%{transform:translate(104px,-65px) rotate(210deg)}}
+@keyframes shardC{0%,100%{transform:translate(0,92px) rotate(80deg)}50%{transform:translate(20px,112px) rotate(240deg)}}
+@keyframes nodeDriftA{50%{transform:translate(12px,-16px) scale(.6)}}
+@keyframes nodeDriftB{50%{transform:translate(-16px,18px) scale(1.4)}}
+@keyframes nodeDriftC{50%{transform:translate(18px,-12px) scale(.7)}}
+@keyframes nodeDriftD{50%{transform:translate(-12px,-20px) scale(1.3)}}
+.orb.listening .reactor-core-shell{animation-duration:.85s;box-shadow:0 0 40px #fff,0 0 90px #35dfff,0 0 150px #168dff}
+.orb.listening .cage-top{animation-duration:1.1s}.orb.listening .cage-bottom{animation-duration:1.1s}
+.orb.listening .reactor-fin{filter:drop-shadow(0 0 13px #9dfaff);background:linear-gradient(145deg,#fff,#67eaff 25%,#167de0 70%,#071a3d)}
+.orb.speaking .reactor-core-shell{animation-duration:.38s;filter:brightness(1.55) saturate(1.4)}
+.orb.speaking .cage-top{animation-duration:.55s}.orb.speaking .cage-bottom{animation-duration:.55s}
+.orb.speaking .reactor-fin{filter:drop-shadow(0 0 17px #d9ffff);opacity:1}
+@media(max-width:520px){.reactor-halo.halo-b{inset:-38%}.reactor-cage{width:80%;margin-left:-40%}.reactor-shard{transform:scale(.75)}}
+@media(prefers-reduced-motion:reduce){.reactor-assembly *,.reactor-assembly{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -121,7 +188,18 @@ footer{letter-spacing:.22em;color:#7399b5}
 <section class="workspace hidden" id="workspace">
 <div class="stage">
 <div class="stage-label">JARVIS NEURAL CORE</div>
-<div class="orb-area"><div class="orb" id="orb" role="img" aria-label="Animated JARVIS blue energy orb"><div class="orb-core"></div><div class="hud-ring r1"></div><div class="hud-ring r2"></div><div class="hud-ring r3"></div><div class="hud-sweep"></div><div class="hud-orbit"><i></i></div><div class="hud-orbit b"><i></i></div><div class="hud-label l1">NEURAL LINK</div><div class="hud-label l2">CORE ACTIVE</div><div class="hud-label l3">AI ONLINE</div></div></div>
+<div class="orb-area"><div class="orb" id="orb" role="img" aria-label="Animated JARVIS blue energy orb"><div class="reactor-assembly" aria-hidden="true">
+<div class="reactor-halo halo-a"></div><div class="reactor-halo halo-b"></div>
+<div class="reactor-cage cage-top"><i></i><i></i><i></i><i></i></div>
+<div class="reactor-cage cage-bottom"><i></i><i></i><i></i><i></i></div>
+<div class="reactor-fin fin-a"></div><div class="reactor-fin fin-b"></div><div class="reactor-fin fin-c"></div><div class="reactor-fin fin-d"></div>
+<div class="reactor-fin fin-e"></div><div class="reactor-fin fin-f"></div>
+<div class="reactor-rail rail-a"></div><div class="reactor-rail rail-b"></div>
+<div class="reactor-shard shard-a"></div><div class="reactor-shard shard-b"></div><div class="reactor-shard shard-c"></div>
+<div class="reactor-node node-a"></div><div class="reactor-node node-b"></div><div class="reactor-node node-c"></div><div class="reactor-node node-d"></div>
+<div class="reactor-core-shell"><div class="reactor-core-light"></div><div class="reactor-core-scan"></div></div>
+<div class="reactor-bottom-ring"></div><div class="reactor-top-ring"></div>
+</div><div class="hud-ring r1"></div><div class="hud-ring r2"></div><div class="hud-ring r3"></div><div class="hud-sweep"></div><div class="hud-orbit"><i></i></div><div class="hud-orbit b"><i></i></div><div class="hud-label l1">NEURAL LINK</div><div class="hud-label l2">CORE ACTIVE</div><div class="hud-label l3">AI ONLINE</div></div></div>
 <div class="assistant-state" id="assistant-state">SYSTEM STANDBY</div>
 <div class="caption" id="caption" aria-live="polite">Hello. I'm JARVIS. What can I help you with?</div>
 <div class="stage-actions"><button class="pill primary hidden" id="talk-button">🎙 START TALKING</button><button class="pill" id="voice-toggle">VOICE: ON</button><label for="voice-select" class="hidden" id="voice-select-label" style="align-self:center;color:#9edcf0;font-size:.75rem">VOICE</label><select class="voice-select" id="voice-select" aria-label="Choose JARVIS voice"><option>Loading voices…</option></select></div>
