@@ -498,6 +498,36 @@ footer{font-size:.58rem;letter-spacing:.24em;color:#62779d;padding:10px}
 .orb.reactor-exploded .reactor-cage.cage-bottom,
 .orb.reactor-exploded .reactor-top-ring,
 .orb.reactor-exploded .reactor-bottom-ring{animation:none!important}
+
+/* CRITICAL FIX: the original blue sphere was the ORB element background.
+   Hide that solid sphere during disassembly so only separated 3D pieces remain. */
+.orb.reactor-exploded{
+  background:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  filter:none!important;
+  isolation:isolate;
+  overflow:visible!important;
+}
+.orb.reactor-exploded .reactor-assembly::before,
+.orb.reactor-exploded .reactor-assembly::after{
+  opacity:0!important;
+  visibility:hidden!important;
+}
+.orb.reactor-exploded .reactor-core-shell{
+  opacity:0!important;
+  visibility:hidden!important;
+  transform:translate3d(0,0,-220px) scale(.05)!important;
+}
+.orb.reactor-exploded .core-fragment{
+  opacity:1!important;
+  visibility:visible!important;
+  display:block!important;
+}
+.orb.reactor-exploded .orb-core{
+  opacity:0!important;
+  visibility:hidden!important;
+}
 </style>
 </head>
 <body>
