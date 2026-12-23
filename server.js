@@ -101,7 +101,7 @@ app.post("/api/chat", async (req, res) => {
     const grounding = candidate?.groundingMetadata || {};
     const sources = (grounding.groundingChunks || [])
       .map(chunk => chunk.web)
-      .filter(web => web && typeof web.uri === "string" && /^https?:\\/\\//i.test(web.uri))
+      .filter(web => web && typeof web.uri === "string" && /^https?:\/\//i.test(web.uri))
       .filter((web, index, all) => all.findIndex(item => item.uri === web.uri) === index)
       .slice(0, 8)
       .map(web => ({ title: String(web.title || web.domain || "Web source").slice(0, 180), url: web.uri }));
