@@ -182,6 +182,27 @@ footer{letter-spacing:.22em;color:#7399b5}
 @media(max-width:850px){#hand-toggle{font-size:.76rem;padding:9px 12px}}
 
 
+
+/* STRONG, VISIBLE HAND-TRIGGERED DISASSEMBLY */
+.orb.reactor-exploded .reactor-fin{filter:drop-shadow(0 0 18px #bafaff)!important;opacity:1}
+.orb.reactor-exploded .reactor-fin.fin-a{animation:pieceA .72s cubic-bezier(.16,.8,.25,1) forwards!important}
+.orb.reactor-exploded .reactor-fin.fin-b{animation:pieceB .78s cubic-bezier(.16,.8,.25,1) forwards!important}
+.orb.reactor-exploded .reactor-fin.fin-c{animation:pieceC .74s cubic-bezier(.16,.8,.25,1) forwards!important}
+.orb.reactor-exploded .reactor-fin.fin-d{animation:pieceD .8s cubic-bezier(.16,.8,.25,1) forwards!important}
+.orb.reactor-exploded .reactor-fin.fin-e{animation:pieceE .76s cubic-bezier(.16,.8,.25,1) forwards!important}
+.orb.reactor-exploded .reactor-fin.fin-f{animation:pieceF .82s cubic-bezier(.16,.8,.25,1) forwards!important}
+.orb.reactor-exploded .reactor-cage.cage-top{animation:explodeTop .8s ease-out forwards!important}
+.orb.reactor-exploded .reactor-cage.cage-bottom{animation:explodeBottom .8s ease-out forwards!important}
+.orb.reactor-exploded .reactor-top-ring{animation:ringUp .8s ease-out forwards!important}
+.orb.reactor-exploded .reactor-bottom-ring{animation:ringDown .8s ease-out forwards!important}
+.orb.reactor-exploded .reactor-shard{filter:drop-shadow(0 0 16px #bafaff);scale:1.35}
+@keyframes pieceA{to{transform:rotate(0deg) translateY(-205%) translateX(-28px) rotate(28deg)}}
+@keyframes pieceB{to{transform:rotate(60deg) translateY(-205%) translateX(28px) rotate(-28deg)}}
+@keyframes pieceC{to{transform:rotate(120deg) translateY(-205%) translateX(-28px) rotate(28deg)}}
+@keyframes pieceD{to{transform:rotate(180deg) translateY(-205%) translateX(28px) rotate(-28deg)}}
+@keyframes pieceE{to{transform:rotate(240deg) translateY(-205%) translateX(-28px) rotate(28deg)}}
+@keyframes pieceF{to{transform:rotate(300deg) translateY(-205%) translateX(28px) rotate(-28deg)}}
+
 /* HAND GESTURE REACTOR: anchored position, rotation only */
 .orb.hand-controlled{transform:rotate(var(--hand-rot,0deg))!important;transition:transform .16s ease-out}
 .orb.reactor-exploded .reactor-cage.cage-top{animation:explodeTop 1.05s cubic-bezier(.2,.8,.2,1) forwards}
@@ -293,21 +314,33 @@ const handVideo=document.getElementById("hand-camera");
 let handStream=null,handTracker=null,handLoop=0,handBusy=false,handEnabled=false,lastHandSeen=0;
 const handDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 function resetHandPose(){orb.style.setProperty("--hand-rot","0deg");orb.classList.remove("reactor-exploded","hand-controlled")}
+let gestureCandidate="",gestureFrames=0,reactorOpen=false;
 function handleHandResults(results){
   const hand=results.multiHandLandmarks&&results.multiHandLandmarks[0];
-  if(!hand){if(Date.now()-lastHandSeen>650){orb.classList.remove("reactor-exploded");orb.style.setProperty("--hand-rot","0deg")}return}
-  lastHandSeen=Date.now();orb.classList.add("hand-controlled");
-  const wrist=hand[0],palm=hand[9],tips=[8,12,16,20],pips=[6,10,14,18];
-  const extended=tips.filter((tip,i)=>handDistance(hand[tip],wrist)>handDistance(hand[pips[i]],wrist)*1.12).length;
-  const openPalm=extended>=3;
-  // Open palm separates reactor parts; a fist brings them back together.
+  if(!hand){
+    gestureCandidate="";gestureFrames=0;
+    if(Date.now()-lastHandSeen>900){reactorOpen=false;orb.classList.remove("reactor-exploded","hand-controlled");orb.style.setProperty("--hand-rot","0deg")}
+    return;
+  }
+  lastHandSeen=Date.now();
+  const wrist=hand[0],tips=[8,12,16,20],pips=[6,10,14,18],mcps=[5,9,13,17];
+  // Compare each fingertip with its own middle joint, normalized by palm size.
+  const palmSize=Math.max(handDistance(hand[0],hand[9]),0.001);
+  const extended=tips.filter((tip,i)=>handDistance(hand[tip],hand[mcps[i]])>palmSize*1.12 &&
+    handDistance(hand[tip],wrist)>handDistance(hand[pips[i]],wrist)*1.08).length;
+  const nextGesture=extended>=3?"open":extended<=1?"closed":"hold";
+  if(nextGesture!=="hold"){
+    if(nextGesture===gestureCandidate)gestureFrames++;else{gestureCandidate=nextGesture;gestureFrames=1}
+    // Require a few consecutive camera frames so the reactor doesn't flicker.
+    if(gestureFrames>=4)reactorOpen=nextGesture==="open";
+  }else{gestureCandidate="";gestureFrames=0}
   const palmAngle=Math.atan2(hand[5].y-hand[17].y,hand[5].x-hand[17].x)*180/Math.PI;
   const rotation=Math.max(-90,Math.min(90,palmAngle));
-  orb.classList.toggle("reactor-exploded",openPalm);
   orb.classList.add("hand-controlled");
+  orb.classList.toggle("reactor-exploded",reactorOpen);
   orb.style.setProperty("--hand-rot",rotation.toFixed(1)+"deg");
-  setState(openPalm?"REACTOR DISASSEMBLED — OPEN PALM":"REACTOR ASSEMBLED — CLOSED FIST");
-  caption.textContent=openPalm?"Open palm detected. Reactor components separating.":"Closed fist detected. Reactor reassembling.";
+  setState(reactorOpen?"REACTOR DISASSEMBLED — OPEN PALM":"REACTOR ASSEMBLED — CLOSED FIST");
+  caption.textContent=reactorOpen?"Open palm: reactor pieces separating.":"Closed fist: reactor pieces locking together.";
 }
 async function loadHandTracker(){
   if(handTracker)return handTracker;
