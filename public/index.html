@@ -419,6 +419,73 @@ footer{font-size:.58rem;letter-spacing:.24em;color:#62779d;padding:10px}
 .orb.listening .reactor-assembly::after{opacity:.8}
 @media(prefers-reduced-motion:reduce){.reactor-assembly::before,.reactor-assembly::after,.orb::before,.orb::after{animation:none!important}}
 
+
+/* FULL REACTOR DISASSEMBLY — every visible layer separates in 3D */
+.reactor-assembly{transform-style:preserve-3d;perspective:1100px}
+.reactor-assembly::before{transition:transform 1s cubic-bezier(.16,.8,.25,1),opacity .7s,filter .7s}
+.reactor-assembly::after{transition:transform 1s cubic-bezier(.16,.8,.25,1),opacity .7s}
+.core-fragment{
+ position:absolute;inset:17%;border-radius:50%;z-index:5;pointer-events:none;
+ background:linear-gradient(145deg,#efffff 0%,#8cf1ff 9%,#31a9ed 32%,#1254a4 68%,#06142f 100%);
+ border:1px solid #d8fdffcc;
+ box-shadow:inset 5px 4px 12px #e9ffff88,inset -8px -9px 18px #01091dcc,0 0 18px #4bdcffaa;
+ backface-visibility:visible;transform-style:preserve-3d;
+ transition:transform 1.05s cubic-bezier(.16,.8,.25,1),filter .7s,opacity .7s;
+}
+.core-fragment.p1{clip-path:polygon(50% 50%,35% 0,65% 0)}
+.core-fragment.p2{clip-path:polygon(50% 50%,65% 0,100% 35%,100% 65%)}
+.core-fragment.p3{clip-path:polygon(50% 50%,100% 65%,65% 100%,35% 100%)}
+.core-fragment.p4{clip-path:polygon(50% 50%,35% 100%,0 65%,0 35%)}
+.core-fragment.p5{clip-path:polygon(50% 50%,0 35%,35% 0)}
+.core-fragment.p6{clip-path:polygon(50% 50%,35% 0,50% 0,65% 0)}
+.core-fragment.p7{clip-path:polygon(50% 50%,65% 0,100% 35%,50% 50%)}
+.core-fragment.p8{clip-path:polygon(50% 50%,100% 65%,65% 100%,50% 50%)}
+.orb.reactor-exploded .reactor-assembly::before{
+ opacity:.08;transform:translateZ(-90px) scale(.42);filter:brightness(1.8);
+}
+.orb.reactor-exploded .reactor-assembly::after{opacity:.08;transform:translateZ(-100px) scale(.35)}
+.orb.reactor-exploded .core-fragment{filter:brightness(1.5) saturate(1.3);opacity:1}
+.orb.reactor-exploded .core-fragment.p1{transform:translate3d(-62px,-100px,105px) rotateX(42deg) rotateY(-35deg) rotateZ(-28deg) scale(.83)}
+.orb.reactor-exploded .core-fragment.p2{transform:translate3d(45px,-88px,145px) rotateX(-35deg) rotateY(48deg) rotateZ(22deg) scale(.83)}
+.orb.reactor-exploded .core-fragment.p3{transform:translate3d(94px,32px,115px) rotateX(38deg) rotateY(38deg) rotateZ(45deg) scale(.83)}
+.orb.reactor-exploded .core-fragment.p4{transform:translate3d(60px,102px,155px) rotateX(-48deg) rotateY(-35deg) rotateZ(25deg) scale(.83)}
+.orb.reactor-exploded .core-fragment.p5{transform:translate3d(-52px,105px,120px) rotateX(35deg) rotateY(48deg) rotateZ(-35deg) scale(.83)}
+.orb.reactor-exploded .core-fragment.p6{transform:translate3d(-105px,28px,165px) rotateX(-40deg) rotateY(-42deg) rotateZ(30deg) scale(.83)}
+.orb.reactor-exploded .core-fragment.p7{transform:translate3d(-20px,-125px,185px) rotateX(48deg) rotateY(25deg) rotateZ(-18deg) scale(.83)}
+.orb.reactor-exploded .core-fragment.p8{transform:translate3d(118px,-35px,195px) rotateX(-42deg) rotateY(48deg) rotateZ(38deg) scale(.83)}
+.orb.reactor-exploded .reactor-core-shell{transform:translate3d(0,0,-110px) scale(.28);opacity:.12}
+.orb.reactor-exploded .reactor-rail.rail-a{transform:translate3d(-115px,-35px,90px) rotate(55deg) scaleY(.78)}
+.orb.reactor-exploded .reactor-rail.rail-b{transform:translate3d(115px,35px,105px) rotate(-55deg) scaleY(.78)}
+.orb.reactor-exploded .reactor-rail{transition:transform 1s cubic-bezier(.16,.8,.25,1),opacity .7s}
+.orb.reactor-exploded .reactor-shard.shard-a{transform:translate3d(-120px,-105px,175px) rotate(95deg) scale(1.8)}
+.orb.reactor-exploded .reactor-shard.shard-b{transform:translate3d(130px,-85px,190px) rotate(-75deg) scale(1.8)}
+.orb.reactor-exploded .reactor-shard.shard-c{transform:translate3d(0,135px,165px) rotate(125deg) scale(1.8)}
+.orb.reactor-shard{transition:transform 1s cubic-bezier(.16,.8,.25,1)}
+.orb.reactor-exploded .reactor-node.node-a{transform:translate3d(-135px,-95px,170px) scale(1.8)}
+.orb.reactor-exploded .reactor-node.node-b{transform:translate3d(135px,-100px,180px) scale(1.8)}
+.orb.reactor-exploded .reactor-node.node-c{transform:translate3d(-95px,115px,150px) scale(1.8)}
+.orb.reactor-exploded .reactor-node.node-d{transform:translate3d(105px,120px,190px) scale(1.8)}
+.reactor-node{transition:transform 1s cubic-bezier(.16,.8,.25,1)}
+.orb.reactor-exploded .reactor-halo.halo-a{transform:translateZ(-30px) scale(1.75) rotateY(65deg)}
+.orb.reactor-exploded .reactor-halo.halo-b{transform:translateZ(35px) scale(1.6) rotateX(72deg)}
+.orb.reactor-exploded .reactor-top-ring{transform:translate3d(0,-95px,80px) rotateX(48deg) scale(1.35)}
+.orb.reactor-exploded .reactor-bottom-ring{transform:translate3d(0,95px,80px) rotateX(-48deg) scale(1.35)}
+.orb.reactor-exploded .reactor-cage.cage-top{transform:translate3d(-50%,-115px,115px) rotateX(55deg) rotateZ(-15deg) scale(1.3)}
+.orb.reactor-exploded .reactor-cage.cage-bottom{transform:translate3d(-50%,115px,115px) rotateX(-55deg) rotateZ(15deg) scale(1.3)}
+.orb.reactor-exploded .reactor-fin.fin-a{transform:translate3d(-145px,-125px,160px) rotateX(65deg) rotateY(35deg) rotateZ(45deg)}
+.orb.reactor-exploded .reactor-fin.fin-b{transform:translate3d(0,-165px,185px) rotateX(-55deg) rotateY(55deg) rotateZ(-35deg)}
+.orb.reactor-exploded .reactor-fin.fin-c{transform:translate3d(145px,-85px,155px) rotateX(45deg) rotateY(-55deg) rotateZ(65deg)}
+.orb.reactor-exploded .reactor-fin.fin-d{transform:translate3d(140px,120px,180px) rotateX(-65deg) rotateY(45deg) rotateZ(-45deg)}
+.orb.reactor-exploded .reactor-fin.fin-e{transform:translate3d(-10px,165px,145px) rotateX(55deg) rotateY(-45deg) rotateZ(55deg)}
+.orb.reactor-exploded .reactor-fin.fin-f{transform:translate3d(-150px,85px,190px) rotateX(-50deg) rotateY(60deg) rotateZ(-55deg)}
+.orb.reactor-exploded .reactor-fin{animation:none!important;transition:transform 1.05s cubic-bezier(.16,.8,.25,1),filter .7s}
+.orb.reactor-exploded .reactor-cage,.orb.reactor-exploded .reactor-top-ring,.orb.reactor-exploded .reactor-bottom-ring{animation:none!important;transition:transform 1.05s cubic-bezier(.16,.8,.25,1)}
+.orb.reactor-exploded .reactor-assembly{filter:drop-shadow(0 0 15px #4bdcff88)}
+@media(max-width:520px){
+ .orb.reactor-exploded .core-fragment{transform:scale(.72)!important}
+ .orb.reactor-exploded .reactor-fin{scale:.72}
+}
+
 </style>
 </head>
 <body>
@@ -576,6 +643,18 @@ handToggle.addEventListener("click",async()=>{
   }finally{handToggle.disabled=false}
 });
 window.addEventListener("pagehide",()=>{if(handStream)handStream.getTracks().forEach(track=>track.stop())});
+
+
+/* Build eight individually moving panels for the reactor's central sphere. */
+const reactorAssembly=document.querySelector(".reactor-assembly");
+if(reactorAssembly&&!reactorAssembly.querySelector(".core-fragment")){
+  ["p1","p2","p3","p4","p5","p6","p7","p8"].forEach(piece=>{
+    const panel=document.createElement("span");
+    panel.className="core-fragment "+piece;
+    panel.setAttribute("aria-hidden","true");
+    reactorAssembly.appendChild(panel);
+  });
+}
 
 fetch("/api/health").then(r=>r.json()).then(data=>{document.getElementById("system-status").textContent=data.status==="online"?"SYSTEM ONLINE":"SYSTEM CHECK"}).catch(()=>{document.getElementById("system-status").textContent="CONNECTION CHECK"});
 </script>
