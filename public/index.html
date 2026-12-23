@@ -181,6 +181,45 @@ footer{letter-spacing:.22em;color:#7399b5}
 .orb.hand-controlled.speaking,.orb.hand-controlled.listening{transition:filter .15s}
 @media(max-width:850px){#hand-toggle{font-size:.76rem;padding:9px 12px}}
 
+
+/* HAND GESTURE REACTOR: anchored position, rotation only */
+.orb.hand-controlled{transform:rotate(var(--hand-rot,0deg))!important;transition:transform .16s ease-out}
+.orb.reactor-exploded .reactor-cage.cage-top{animation:explodeTop 1.05s cubic-bezier(.2,.8,.2,1) forwards}
+.orb.reactor-exploded .reactor-cage.cage-bottom{animation:explodeBottom 1.05s cubic-bezier(.2,.8,.2,1) forwards}
+.orb.reactor-exploded .reactor-fin.fin-a{animation:explodeA 1.05s ease-out forwards}
+.orb.reactor-exploded .reactor-fin.fin-b{animation:explodeB 1.05s ease-out forwards}
+.orb.reactor-exploded .reactor-fin.fin-c{animation:explodeC 1.05s ease-out forwards}
+.orb.reactor-exploded .reactor-fin.fin-d{animation:explodeD 1.05s ease-out forwards}
+.orb.reactor-exploded .reactor-fin.fin-e{animation:explodeE 1.05s ease-out forwards}
+.orb.reactor-exploded .reactor-fin.fin-f{animation:explodeF 1.05s ease-out forwards}
+.orb.reactor-exploded .reactor-top-ring{animation:ringUp 1s ease-out forwards}
+.orb.reactor-exploded .reactor-bottom-ring{animation:ringDown 1s ease-out forwards}
+.orb.reactor-exploded .reactor-halo.halo-a{transform:scale(1.4);transition:transform 1s ease}
+.orb.reactor-exploded .reactor-halo.halo-b{transform:scale(1.3) rotateX(68deg);transition:transform 1s ease}
+@keyframes explodeTop{to{transform:translate(-50%,-48px) rotateX(35deg) scale(1.18)}}
+@keyframes explodeBottom{to{transform:translate(-50%,48px) rotateX(-35deg) scale(1.18)}}
+@keyframes explodeA{to{transform:rotate(0deg) translateY(-145%) translateX(-18px) rotate(18deg)}}
+@keyframes explodeB{to{transform:rotate(60deg) translateY(-145%) translateX(18px) rotate(-18deg)}}
+@keyframes explodeC{to{transform:rotate(120deg) translateY(-145%) translateX(-18px) rotate(18deg)}}
+@keyframes explodeD{to{transform:rotate(180deg) translateY(-145%) translateX(18px) rotate(-18deg)}}
+@keyframes explodeE{to{transform:rotate(240deg) translateY(-145%) translateX(-18px) rotate(18deg)}}
+@keyframes explodeF{to{transform:rotate(300deg) translateY(-145%) translateX(18px) rotate(-18deg)}}
+@keyframes ringUp{to{transform:translateY(-42px) scaleX(1.2)}}
+@keyframes ringDown{to{transform:translateY(42px) scaleX(1.2)}}
+
+
+/* Futuristic welcome mode cards */
+.choices{gap:22px}
+.choice{position:relative;overflow:hidden;min-height:190px;border:1px solid #55dfff66!important;border-radius:22px!important;background:radial-gradient(ellipse at 50% 0%,#1c83c944,transparent 62%),linear-gradient(145deg,#0b1e3aee,#071326f5)!important;box-shadow:inset 0 1px #c9faff22,0 12px 34px #00152c88;transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease!important}
+.choice:before{content:"";position:absolute;inset:9px;border:1px solid #7deaff22;border-radius:15px;pointer-events:none}
+.choice:after{content:"";position:absolute;left:-40%;top:0;width:35%;height:100%;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,#8cf4ff22,transparent);transition:left .6s ease}
+.choice:hover{transform:translateY(-7px)!important;border-color:#9df7ff!important;box-shadow:0 0 0 1px #39d8ff33,0 18px 42px #007fc955,inset 0 1px #e3ffff44!important}
+.choice:hover:after{left:120%}
+.choice .symbol{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 14px;border:1px solid #6deaff88;border-radius:19px;background:#0b5b8b55;color:#bafaff;text-shadow:0 0 18px #4bdcff;font-size:2rem;box-shadow:0 0 24px #29bfff33}
+.choice strong{letter-spacing:.16em;color:#e2fbff}
+.choice small{color:#8dbbd2;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.choice,.choice:after{transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -253,28 +292,22 @@ const handToggle=document.getElementById("hand-toggle");
 const handVideo=document.getElementById("hand-camera");
 let handStream=null,handTracker=null,handLoop=0,handBusy=false,handEnabled=false,lastHandSeen=0;
 const handDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
-function resetHandPose(){orb.style.setProperty("--hand-x","0px");orb.style.setProperty("--hand-y","0px");orb.style.setProperty("--hand-rot","0deg");orb.style.setProperty("--hand-scale","1");orb.classList.remove("hand-controlled")}
+function resetHandPose(){orb.style.setProperty("--hand-rot","0deg");orb.classList.remove("reactor-exploded","hand-controlled")}
 function handleHandResults(results){
   const hand=results.multiHandLandmarks&&results.multiHandLandmarks[0];
-  if(!hand){if(Date.now()-lastHandSeen>650){orb.style.setProperty("--hand-scale","1");orb.style.setProperty("--hand-x","0px");orb.style.setProperty("--hand-y","0px");orb.style.setProperty("--hand-rot","0deg")}return}
+  if(!hand){if(Date.now()-lastHandSeen>650){orb.classList.remove("reactor-exploded");orb.style.setProperty("--hand-rot","0deg")}return}
   lastHandSeen=Date.now();orb.classList.add("hand-controlled");
   const wrist=hand[0],palm=hand[9],tips=[8,12,16,20],pips=[6,10,14,18];
   const extended=tips.filter((tip,i)=>handDistance(hand[tip],wrist)>handDistance(hand[pips[i]],wrist)*1.12).length;
   const openPalm=extended>=3;
-  const palmSize=Math.max(.08,handDistance(wrist,palm));
-  const scale=openPalm?1.42:.68;
-  const centerX=(hand[0].x+hand[5].x+hand[17].x)/3;
-  const centerY=(hand[0].y+hand[5].y+hand[17].y)/3;
-  const moveX=Math.max(-1,Math.min(1,(.5-centerX)*2));
-  const moveY=Math.max(-1,Math.min(1,(.5-centerY)*2));
+  // Open palm separates reactor parts; a fist brings them back together.
   const palmAngle=Math.atan2(hand[5].y-hand[17].y,hand[5].x-hand[17].x)*180/Math.PI;
-  const rotation=Math.max(-65,Math.min(65,(palmAngle-0)*.8));
-  orb.style.setProperty("--hand-scale",String(scale));
-  orb.style.setProperty("--hand-x",(moveX*42).toFixed(1)+"px");
-  orb.style.setProperty("--hand-y",(moveY*38).toFixed(1)+"px");
+  const rotation=Math.max(-90,Math.min(90,palmAngle));
+  orb.classList.toggle("reactor-exploded",openPalm);
+  orb.classList.add("hand-controlled");
   orb.style.setProperty("--hand-rot",rotation.toFixed(1)+"deg");
-  setState(openPalm?"HOLOGRAM EXPANDED — OPEN PALM":"HOLOGRAM COMPRESSED — FIST");
-  caption.textContent=openPalm?"Open palm detected. Reactor expanding.":"Closed fist detected. Reactor contracting.";
+  setState(openPalm?"REACTOR DISASSEMBLED — OPEN PALM":"REACTOR ASSEMBLED — CLOSED FIST");
+  caption.textContent=openPalm?"Open palm detected. Reactor components separating.":"Closed fist detected. Reactor reassembling.";
 }
 async function loadHandTracker(){
   if(handTracker)return handTracker;
