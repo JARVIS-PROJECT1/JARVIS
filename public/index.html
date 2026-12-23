@@ -486,6 +486,18 @@ footer{font-size:.58rem;letter-spacing:.24em;color:#62779d;padding:10px}
  .orb.reactor-exploded .reactor-fin{scale:.72}
 }
 
+
+/* Stop legacy keyframes from overriding the exploded 3D positions. */
+.orb.reactor-exploded .reactor-fin.fin-a,
+.orb.reactor-exploded .reactor-fin.fin-b,
+.orb.reactor-exploded .reactor-fin.fin-c,
+.orb.reactor-exploded .reactor-fin.fin-d,
+.orb.reactor-exploded .reactor-fin.fin-e,
+.orb.reactor-exploded .reactor-fin.fin-f,
+.orb.reactor-exploded .reactor-cage.cage-top,
+.orb.reactor-exploded .reactor-cage.cage-bottom,
+.orb.reactor-exploded .reactor-top-ring,
+.orb.reactor-exploded .reactor-bottom-ring{animation:none!important}
 </style>
 </head>
 <body>
