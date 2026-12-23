@@ -335,6 +335,90 @@ footer{font-size:.58rem;letter-spacing:.24em;color:#62779d;padding:10px}
  .send{padding:0 12px}
  .mic{width:44px}
 }
+
+/* TRUE 3D ENERGY SPHERE — layered depth, globe mesh and perspective rings */
+.orb{
+  background:transparent!important;
+  border:1px solid #9df7ff99;
+  transform-style:preserve-3d;
+  perspective:900px;
+  box-shadow:0 0 28px #36cfff88,0 0 90px #0875e977, inset 0 0 35px #9df7ff55;
+}
+.orb::before{
+  inset:-8%!important;
+  border:2px solid transparent!important;
+  border-top-color:#d8fdff!important;
+  border-right-color:#49d9ff!important;
+  border-bottom-color:#1c7dff!important;
+  border-radius:50%;
+  transform:rotateX(68deg) rotateZ(0deg);
+  box-shadow:0 0 22px #36cfff88;
+  animation:orbRing3d 7s linear infinite!important;
+}
+.orb::after{
+  inset:-8%!important;
+  border:2px solid transparent!important;
+  border-left-color:#a4f6ff!important;
+  border-bottom-color:#278cff!important;
+  border-radius:50%;
+  transform:rotateY(68deg) rotateZ(0deg);
+  box-shadow:0 0 20px #168dff88;
+  animation:orbRing3d 10s linear infinite reverse!important;
+}
+.reactor-assembly{
+  transform-style:preserve-3d;
+  perspective:900px;
+}
+.reactor-assembly::before{
+  content:"";
+  position:absolute;
+  inset:17%;
+  border-radius:50%;
+  z-index:0;
+  background:
+    radial-gradient(ellipse at 32% 23%,#f4ffff 0%,#b9f8ff 3%,#5ce0ff 9%,transparent 24%),
+    radial-gradient(circle at 38% 34%,#6ceaff 0%,#167bdc 25%,#0b367c 53%,#04122f 75%,#010716 100%);
+  border:1px solid #b8faffcc;
+  box-shadow:
+    inset -18px -22px 34px #010616cc,
+    inset 12px 10px 28px #c5fbff99,
+    0 0 22px #52dfffcc,
+    0 0 58px #087bff99;
+  animation:sphereBreath 5s ease-in-out infinite;
+}
+.reactor-assembly::after{
+  content:"";
+  position:absolute;
+  inset:17%;
+  border-radius:50%;
+  z-index:2;
+  opacity:.42;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 13px,#9df7ff55 14px 15px,transparent 16px 27px),
+    repeating-linear-gradient(90deg,transparent 0 13px,#9df7ff55 14px 15px,transparent 16px 27px);
+  -webkit-mask:radial-gradient(circle,#000 48%,transparent 72%);
+  mask:radial-gradient(circle,#000 48%,transparent 72%);
+  transform:rotateY(-18deg) rotateX(12deg);
+  animation:globeMesh 16s linear infinite;
+  pointer-events:none;
+}
+.reactor-core-shell{
+  z-index:4!important;
+  transform:translateZ(34px);
+  box-shadow:0 0 28px #bafaff,0 0 70px #168dffcc,inset 0 0 30px #fff9;
+}
+.reactor-fin{transform-style:preserve-3d;backface-visibility:visible}
+.reactor-cage{transform:translateZ(20px);backface-visibility:visible}
+.reactor-halo{transform-style:preserve-3d;backface-visibility:visible}
+.halo-a{transform:rotateY(68deg) rotateX(12deg)}
+.halo-b{transform:rotateX(72deg) rotateZ(20deg)}
+@keyframes orbRing3d{to{transform:rotateX(68deg) rotateZ(360deg)}}
+@keyframes sphereBreath{0%,100%{filter:brightness(.92);transform:translateZ(0) scale(.985)}50%{filter:brightness(1.2);transform:translateZ(12px) scale(1.015)}}
+@keyframes globeMesh{to{transform:rotateY(342deg) rotateX(12deg)}}
+.orb.speaking .reactor-assembly::before{filter:brightness(1.45);box-shadow:inset -18px -22px 34px #010616cc,inset 12px 10px 28px #fff,0 0 35px #c5fbff,0 0 90px #168dff}
+.orb.listening .reactor-assembly::after{opacity:.8}
+@media(prefers-reduced-motion:reduce){.reactor-assembly::before,.reactor-assembly::after,.orb::before,.orb::after{animation:none!important}}
+
 </style>
 </head>
 <body>
