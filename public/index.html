@@ -701,10 +701,13 @@ function handleHandResults(results){
   const palmAngle=Math.atan2(hand[5].y-hand[17].y,hand[5].x-hand[17].x)*180/Math.PI;
   const rotation=Math.max(-75,Math.min(75,palmAngle));
   orb.classList.add("hand-controlled");
-  orb.classList.toggle("reactor-exploded",reactorOpen);
-  orb.classList.add("reactor-transitioning");
-  clearTimeout(window.jarvisReactorTransition);
-  window.jarvisReactorTransition=setTimeout(()=>orb.classList.remove("reactor-transitioning"),1450);
+  const wasOpen=orb.classList.contains("reactor-exploded");
+  if(wasOpen!==reactorOpen){
+    orb.classList.add("reactor-transitioning");
+    orb.classList.toggle("reactor-exploded",reactorOpen);
+    clearTimeout(window.jarvisReactorTransition);
+    window.jarvisReactorTransition=setTimeout(()=>orb.classList.remove("reactor-transitioning"),1450);
+  }
   orb.style.setProperty("--hand-rot",rotation.toFixed(1)+"deg");
   setState(reactorOpen?"REACTOR EXPANDED — OPEN PALM":"REACTOR ASSEMBLED — CLOSED FIST");document.getElementById("hand-status").textContent=reactorOpen?"OPEN PALM DETECTED":"CLOSED FIST DETECTED";
 }
