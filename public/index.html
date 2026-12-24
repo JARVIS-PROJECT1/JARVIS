@@ -1508,4 +1508,63 @@ if(reactorAssembly&&!reactorAssembly.querySelector(".core-fragment")){
 
 fetch("/api/health").then(r=>r.json()).then(data=>{document.getElementById("system-status").textContent=data.status==="online"?"SYSTEM ONLINE":"SYSTEM CHECK"}).catch(()=>{document.getElementById("system-status").textContent="CONNECTION CHECK"});
 </script>
+<script>
+
+/* JARVIS 2.0 — real-time particle reactor and mission control */
+(()=>{
+ const orb=document.getElementById("orb"),area=document.querySelector(".orb-area"),canvas=document.getElementById("reactor-particles");
+ if(!orb||!area||!canvas)return;
+ const ctx=canvas.getContext("2d",{alpha:true}),small=matchMedia("(max-width:700px)").matches;
+ const count=small?950:2200;
+ const particles=Array.from({length:count},(_,i)=>({a:Math.acos(2*Math.random()-1),b:Math.random()*Math.PI*2,r:.28+Math.pow(Math.random(),.48)*.78,s:.45+Math.random()*1.25,p:Math.random()*6.28,v:.25+Math.random()*.8,i}));
+ let w=0,h=0,dpr=1,raf=0,fpsFrames=0,fpsAt=performance.now();
+ function resize(){const r=area.getBoundingClientRect();w=r.width;h=r.height;dpr=Math.min(devicePixelRatio||1,1.6);canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)}
+ new ResizeObserver(resize).observe(area);resize();
+ function draw(t){
+  raf=requestAnimationFrame(draw);
+  if(document.hidden||document.getElementById("workspace").classList.contains("hidden"))return;
+  ctx.clearRect(0,0,w,h);const cx=w/2,cy=h/2,base=Math.min(w,h)*.285;
+  const expanded=orb.classList.contains("reactor-exploded")?1:0,locked=orb.classList.contains("hologram-locked")?1:0;
+  const rot=t*.00022+(parseFloat(getComputedStyle(orb).getPropertyValue("--hand-rot"))||0)*.012;
+  const tx=(parseFloat(getComputedStyle(orb).getPropertyValue("--hand-tilt-x"))||0)*Math.PI/180;
+  const ty=(parseFloat(getComputedStyle(orb).getPropertyValue("--hand-tilt-y"))||0)*Math.PI/180;
+  const pts=[];
+  for(const p of particles){
+   let x=Math.sin(p.a)*Math.cos(p.b+rot*p.v),y=Math.cos(p.a),z=Math.sin(p.a)*Math.sin(p.b+rot*p.v);
+   let q=x*Math.cos(tx)-z*Math.sin(tx);z=x*Math.sin(tx)+z*Math.cos(tx);x=q;
+   q=y*Math.cos(ty)-z*Math.sin(ty);z=y*Math.sin(ty)+z*Math.cos(ty);y=q;
+   const perspective=3.25/(3.25+z*.78),spread=1+expanded*(.62+.38*p.r)+locked*.12;
+   const rr=base*p.r*(1+Math.sin(t*.0012+p.p)*.035)*spread*perspective;
+   pts.push({x:cx+x*rr,y:cy+y*rr,z,s:p.s*(.55+perspective*.48),alpha:.26+(z+1)*.34});
+  }
+  const glow=ctx.createRadialGradient(cx,cy,2,cx,cy,base*(expanded?2.3:1.35));
+  glow.addColorStop(0,"rgba(46,190,255,.12)");glow.addColorStop(.55,"rgba(20,115,255,.05)");glow.addColorStop(1,"rgba(10,70,160,0)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+  pts.sort((a,b)=>a.z-b.z);
+  for(const p of pts){ctx.beginPath();ctx.fillStyle="rgba(145,239,255,"+(p.alpha*(locked?.95:1))+")";ctx.shadowBlur=p.s*5;ctx.shadowColor="#36cfff";ctx.arc(p.x,p.y,p.s,0,6.283);ctx.fill()}
+  ctx.shadowBlur=0;
+  for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(cx,cy,base*(.78+i*.17)*(expanded?1.35:1),base*(.22+i*.045)*(expanded?1.35:1),rot*(i%2?-.45:.32),0,6.283);ctx.strokeStyle="rgba(76,211,255,"+(.17-i*.035)+")";ctx.lineWidth=i===1?1.2:.7;ctx.stroke()}
+  fpsFrames++;if(t-fpsAt>2000){const fps=Math.round(fpsFrames*1000/(t-fpsAt)),el=document.getElementById("particle-value");if(el)el.textContent=count.toLocaleString()+" / "+fps+" FPS";fpsFrames=0;fpsAt=t}
+ }
+ raf=requestAnimationFrame(draw);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!raf)raf=requestAnimationFrame(draw)});
+ // Interactive mission checklist and one-click command shortcuts.
+ const checks=[...document.querySelectorAll("[data-mission-check]")];
+ function update(){const done=checks.filter(c=>c.checked).length;document.getElementById("mission-progress").textContent=done+" / "+checks.length+" COMPLETE";document.getElementById("mission-progress-fill").style.width=(done/checks.length*100)+"%"}
+ checks.forEach(c=>c.addEventListener("change",update));update();
+ document.querySelectorAll("[data-command]").forEach(b=>b.addEventListener("click",()=>{const input=document.getElementById("message-input");input.value=b.dataset.command;document.getElementById("chat-form").requestSubmit();document.getElementById("messages").scrollIntoView({behavior:"smooth",block:"nearest"})}));
+ const clock=document.getElementById("mission-clock");function tick(){if(clock)clock.textContent=new Date().toLocaleTimeString("en-IN",{hour12:false})}tick();setInterval(tick,1000);
+ async function cloudCheck(){
+  const value=document.getElementById("cloud-value"),detail=document.getElementById("cloud-detail"),lat=document.getElementById("latency-value"),ld=document.getElementById("latency-detail"),start=performance.now();
+  try{const response=await fetch("/api/health",{cache:"no-store"}),data=await response.json();if(!response.ok)throw Error("offline");const ms=Math.round(performance.now()-start);value.textContent=data.aiConfigured?"AI CONNECTED":"API ONLINE";value.style.color=data.aiConfigured?"#79f4c5":"#8deaff";detail.textContent=data.aiConfigured?"CLOUD MODEL · "+(data.model||"CONNECTED"):"Backend online · AI key not detected";lat.textContent=ms+" ms";ld.textContent="Health endpoint round trip"}
+  catch(_){value.textContent="OFFLINE";value.style.color="#ff9b9b";detail.textContent="Could not reach the backend";lat.textContent="— ms";ld.textContent="Connection unavailable"}
+ }
+ cloudCheck();setInterval(cloudCheck,30000);
+ const hand=document.getElementById("hand-toggle"),track=document.getElementById("tracking-value"),td=document.getElementById("tracking-detail"),areaReticle=document.getElementById("gesture-reticle");
+ function syncHand(){const on=hand&&hand.getAttribute("aria-pressed")==="true";track.textContent=on?"TRACKING":"STANDBY";track.style.color=on?"#79f4c5":"#e6fbff";td.textContent=on?"Camera active · gesture model running":"Camera is off until activated";area.classList.toggle("hand-live",!!on)}
+ if(hand){new MutationObserver(syncHand).observe(hand,{attributes:true,attributeFilter:["aria-pressed"]});syncHand()}
+})();
+
+</script>
+</body>
 </html>
