@@ -1288,6 +1288,34 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
 @media(max-width:850px){.telemetry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mission-lower{grid-template-columns:1fr}.quick-commands{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:520px){.mission-heading{align-items:flex-start}.mission-heading p{max-width:220px;line-height:1.5}.mission-clock{min-width:95px}.mission-clock strong{font-size:.95rem}.mission-control{padding:15px;border-radius:18px}.telemetry-card{padding:12px;min-height:100px}.mission-board,.quick-panel{padding:13px}.mission-item{gap:8px}.mission-item em{display:none}.quick-commands{grid-template-columns:1fr}.quick-commands button{display:grid;grid-template-columns:24px 1fr;column-gap:8px;align-items:center}.quick-commands button span{grid-row:span 2;margin:0}.quick-commands button small{margin-top:2px}}
 @media(prefers-reduced-motion:reduce){#reactor-particles{display:none}.mission-control:before{animation:none}}
+
+/* JARVIS 2.0 performance + workspace layout refinement */
+.workspace{height:calc(100vh - 92px);min-height:680px;grid-template-columns:minmax(0,1.12fr) minmax(420px,.98fr);gap:clamp(18px,2.4vw,34px);padding:18px 0 12px;align-items:stretch}
+.stage{justify-content:center;min-height:0}
+.orb-area{height:clamp(440px,62vh,650px);min-height:440px}
+.orb{width:clamp(270px,25vw,350px);height:clamp(270px,25vw,350px)}
+.chat-panel{min-height:620px;height:100%;display:flex;flex-direction:column}
+#messages{flex:1;min-height:240px;max-height:none;overflow-y:auto}
+.mission-control{grid-column:1/-1;margin:0 0 14px;padding:0;border-radius:15px}
+.mission-control>.mission-heading{min-height:54px;padding:10px 16px;cursor:pointer;list-style:none}
+.mission-control>.mission-heading::-webkit-details-marker{display:none}
+.mission-control>.mission-heading:after{content:"＋";margin-left:auto;color:#8deaff;font-size:1.1rem}
+.mission-control[open]>.mission-heading:after{content:"−"}
+.mission-control>.mission-heading h2{font-size:.82rem;letter-spacing:.18em;margin:0}
+.mission-control>.mission-heading p{display:none}
+.mission-clock{display:flex;align-items:center;gap:8px;min-width:0}
+.mission-clock small{display:none}
+.mission-clock strong{font-size:.78rem}
+.mission-control:not([open])>.telemetry-grid,.mission-control:not([open])>.mission-lower{display:none}
+.mission-control[open]{padding-bottom:14px}
+.mission-control[open]>.telemetry-grid{margin:8px 14px 12px}
+.mission-control[open]>.mission-lower{margin:0 14px}
+.mission-control:before{animation:none}
+.telemetry-card,.mission-board,.quick-panel{box-shadow:none}
+#reactor-particles{filter:none}
+@media(max-width:900px){.workspace{height:auto;min-height:0;grid-template-columns:minmax(0,1fr);gap:14px}.stage{min-height:0}.orb-area{height:clamp(370px,60vw,520px)}.orb{width:clamp(250px,42vw,330px);height:clamp(250px,42vw,330px)}.chat-panel{height:560px;min-height:520px}}
+@media(max-width:520px){.workspace{padding-top:10px}.orb-area{height:370px;min-height:370px}.orb{width:245px;height:245px}.chat-panel{height:520px;min-height:480px}.mission-control>.mission-heading{padding:9px 12px}}
+
 </style>
 </head>
 <body>
@@ -1329,8 +1357,8 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
 <div class="chat-tools"><button class="small-btn" id="clear-button">↺ CLEAR SESSION</button><button class="small-btn" id="web-search-toggle" type="button" aria-pressed="false">⌕ WEB SEARCH: OFF</button></div>
 </div>
 
-<section class="mission-control" id="mission-control" aria-label="JARVIS mission control">
-  <div class="mission-heading"><div><span class="mission-kicker">STARK INDUSTRIES / OPERATIONS</span><h2>MISSION CONTROL</h2><p>Live system overview · command queue · active objectives</p></div><div class="mission-clock"><span class="telemetry-dot"></span><strong id="mission-clock">--:--:--</strong><small>LOCAL SYSTEM TIME</small></div></div>
+<details class="mission-control" id="mission-control" aria-label="JARVIS mission control">
+  <summary class="mission-heading"><div><span class="mission-kicker">STARK INDUSTRIES / OPERATIONS</span><h2>MISSION CONTROL</h2><p>Live system overview · command queue · active objectives</p></div><div class="mission-clock"><span class="telemetry-dot"></span><strong id="mission-clock">--:--:--</strong><small>LOCAL SYSTEM TIME</small></div></summary>
   <div class="telemetry-grid">
     <article class="telemetry-card"><span class="telemetry-label">CLOUD LINK</span><strong id="cloud-value">CHECKING</strong><small id="cloud-detail">Connecting to JARVIS backend</small><i class="telemetry-line"></i></article>
     <article class="telemetry-card"><span class="telemetry-label">API RESPONSE</span><strong id="latency-value">— ms</strong><small id="latency-detail">Awaiting health check</small><i class="telemetry-line"></i></article>
@@ -1358,7 +1386,7 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
       <div class="mission-footer"><span class="telemetry-dot"></span> ALL SYSTEMS ARE LOCALLY VISUALIZED · AI RUNS THROUGH THE CLOUD</div>
     </article>
   </div>
-</section>
+</details>
 </section>
 <footer>J.A.R.V.I.S. // PERSONAL AI INTERFACE // EXHIBITION BUILD</footer>
 </main>
@@ -1510,61 +1538,62 @@ fetch("/api/health").then(r=>r.json()).then(data=>{document.getElementById("syst
 </script>
 <script>
 
-/* JARVIS 2.0 — real-time particle reactor and mission control */
+
+/* JARVIS 2.1 — adaptive high-FPS hologram renderer and compact mission panel */
 (()=>{
  const orb=document.getElementById("orb"),area=document.querySelector(".orb-area"),canvas=document.getElementById("reactor-particles");
  if(!orb||!area||!canvas)return;
- const ctx=canvas.getContext("2d",{alpha:true}),small=matchMedia("(max-width:700px)").matches;
- const count=small?950:2200;
- const particles=Array.from({length:count},(_,i)=>({a:Math.acos(2*Math.random()-1),b:Math.random()*Math.PI*2,r:.28+Math.pow(Math.random(),.48)*.78,s:.45+Math.random()*1.25,p:Math.random()*6.28,v:.25+Math.random()*.8,i}));
- let w=0,h=0,dpr=1,raf=0,fpsFrames=0,fpsAt=performance.now();
- function resize(){const r=area.getBoundingClientRect();w=r.width;h=r.height;dpr=Math.min(devicePixelRatio||1,1.6);canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)}
- new ResizeObserver(resize).observe(area);resize();
+ const ctx=canvas.getContext("2d",{alpha:true,desynchronized:true});
+ const small=matchMedia("(max-width:700px)").matches,coarse=matchMedia("(pointer:coarse)").matches;
+ const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const count=reduceMotion?0:(small?520:(coarse?760:1250));
+ const particles=Array.from({length:count},()=>{const a=Math.acos(2*Math.random()-1),b=Math.random()*Math.PI*2;return {sx:Math.sin(a)*Math.cos(b),sy:Math.cos(a),sz:Math.sin(a)*Math.sin(b),r:.34+Math.random()*.66,size:.55+Math.random()*.8,phase:Math.random()*6.28,speed:.35+Math.random()*.65}});
+ let w=0,h=0,dpr=1,raf=0,lastFrame=0,fpsFrames=0,fpsAt=performance.now(),lastFps=0;
+ function resize(){const r=area.getBoundingClientRect();w=r.width;h=r.height;dpr=Math.min(devicePixelRatio||1,1.25);canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)}
+ const observer=new ResizeObserver(resize);observer.observe(area);resize();
  function draw(t){
   raf=requestAnimationFrame(draw);
-  if(document.hidden||document.getElementById("workspace").classList.contains("hidden"))return;
-  ctx.clearRect(0,0,w,h);const cx=w/2,cy=h/2,base=Math.min(w,h)*.285;
+  if(document.hidden||document.getElementById("workspace").classList.contains("hidden")){lastFrame=0;return}
+  if(t-lastFrame<15)return;lastFrame=t;
+  ctx.clearRect(0,0,w,h);
+  const cx=w*.5,cy=h*.5,base=Math.min(w,h)*.34;
   const expanded=orb.classList.contains("reactor-exploded")?1:0,locked=orb.classList.contains("hologram-locked")?1:0;
-  const rot=t*.00022+(parseFloat(getComputedStyle(orb).getPropertyValue("--hand-rot"))||0)*.012;
-  const tx=(parseFloat(getComputedStyle(orb).getPropertyValue("--hand-tilt-x"))||0)*Math.PI/180;
-  const ty=(parseFloat(getComputedStyle(orb).getPropertyValue("--hand-tilt-y"))||0)*Math.PI/180;
-  const pts=[];
-  for(const p of particles){
-   let x=Math.sin(p.a)*Math.cos(p.b+rot*p.v),y=Math.cos(p.a),z=Math.sin(p.a)*Math.sin(p.b+rot*p.v);
-   let q=x*Math.cos(tx)-z*Math.sin(tx);z=x*Math.sin(tx)+z*Math.cos(tx);x=q;
-   q=y*Math.cos(ty)-z*Math.sin(ty);z=y*Math.sin(ty)+z*Math.cos(ty);y=q;
-   const perspective=3.25/(3.25+z*.78),spread=1+expanded*(.62+.38*p.r)+locked*.12;
-   const rr=base*p.r*(1+Math.sin(t*.0012+p.p)*.035)*spread*perspective;
-   pts.push({x:cx+x*rr,y:cy+y*rr,z,s:p.s*(.55+perspective*.48),alpha:.26+(z+1)*.34});
+  const rot=t*.00018+(parseFloat(orb.style.getPropertyValue("--hand-rot"))||0)*.012;
+  const tx=(parseFloat(orb.style.getPropertyValue("--hand-tilt-x"))||0)*Math.PI/180,ty=(parseFloat(orb.style.getPropertyValue("--hand-tilt-y"))||0)*Math.PI/180;
+  const ca=Math.cos(rot),sa=Math.sin(rot),ctxX=Math.cos(tx),stx=Math.sin(tx),cty=Math.cos(ty),sty=Math.sin(ty);
+  // Batch dots by depth; avoid per-particle shadows and sorting (the main FPS bottlenecks).
+  ctx.save();ctx.globalCompositeOperation="lighter";
+  const groups=[[],[],[]];
+  for(let i=0;i<particles.length;i++){
+   const p=particles[i],bx=p.sx*ca-p.sz*sa, bz=p.sx*sa+p.sz*ca;
+   const x=bx*ctxX-bz*stx,z=bx*stx+bz*ctxX,y=p.sy*cty-z*sty,zz=p.sy*sty+z*cty;
+   const perspective=3.1/(3.1+zz*.55),spread=1+expanded*(.55+p.r*.5)+locked*.1;
+   const radius=base*p.r*spread*perspective*(1+Math.sin(t*.001+p.phase)*.018);
+   const px=cx+x*radius,py=cy+y*radius;
+   const depth=zz<-.25?0:(zz>.35?2:1);
+   groups[depth].push([px,py,p.size*(.65+perspective*.35)]);
   }
-  const glow=ctx.createRadialGradient(cx,cy,2,cx,cy,base*(expanded?2.3:1.35));
-  glow.addColorStop(0,"rgba(46,190,255,.12)");glow.addColorStop(.55,"rgba(20,115,255,.05)");glow.addColorStop(1,"rgba(10,70,160,0)");
-  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
-  pts.sort((a,b)=>a.z-b.z);
-  for(const p of pts){ctx.beginPath();ctx.fillStyle="rgba(145,239,255,"+(p.alpha*(locked?.95:1))+")";ctx.shadowBlur=p.s*5;ctx.shadowColor="#36cfff";ctx.arc(p.x,p.y,p.s,0,6.283);ctx.fill()}
-  ctx.shadowBlur=0;
-  for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(cx,cy,base*(.78+i*.17)*(expanded?1.35:1),base*(.22+i*.045)*(expanded?1.35:1),rot*(i%2?-.45:.32),0,6.283);ctx.strokeStyle="rgba(76,211,255,"+(.17-i*.035)+")";ctx.lineWidth=i===1?1.2:.7;ctx.stroke()}
-  fpsFrames++;if(t-fpsAt>2000){const fps=Math.round(fpsFrames*1000/(t-fpsAt)),el=document.getElementById("particle-value");if(el)el.textContent=count.toLocaleString()+" / "+fps+" FPS";fpsFrames=0;fpsAt=t}
+  const colors=["rgba(68,174,255,.43)","rgba(111,220,255,.67)","rgba(195,250,255,.9)"];
+  for(let g=0;g<3;g++){ctx.beginPath();ctx.fillStyle=colors[g];for(const p of groups[g]){ctx.moveTo(p[0]+p[2],p[1]);ctx.arc(p[0],p[1],p[2],0,6.283)}ctx.fill()}
+  ctx.restore();
+  // Three crisp orbital rings; no costly blur filters.
+  for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(cx,cy,base*(.78+i*.16)*(expanded?1.28:1),base*(.2+i*.045)*(expanded?1.28:1),rot*(i%2?-.42:.3),0,6.283);ctx.strokeStyle="rgba(76,211,255,"+(.14-i*.025)+")";ctx.lineWidth=.8;ctx.stroke()}
+  fpsFrames++;if(t-fpsAt>=1500){lastFps=Math.round(fpsFrames*1000/(t-fpsAt));const el=document.getElementById("particle-value");if(el)el.textContent=count.toLocaleString()+" · "+lastFps+" FPS";fpsFrames=0;fpsAt=t}
  }
- raf=requestAnimationFrame(draw);
- document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!raf)raf=requestAnimationFrame(draw)});
- // Interactive mission checklist and one-click command shortcuts.
+ if(count)raf=requestAnimationFrame(draw);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!raf&&count)raf=requestAnimationFrame(draw)});
+ // Mission checklist and quick commands remain available inside the collapsed panel.
  const checks=[...document.querySelectorAll("[data-mission-check]")];
- function update(){const done=checks.filter(c=>c.checked).length;document.getElementById("mission-progress").textContent=done+" / "+checks.length+" COMPLETE";document.getElementById("mission-progress-fill").style.width=(done/checks.length*100)+"%"}
+ function update(){const done=checks.filter(c=>c.checked).length,progress=document.getElementById("mission-progress"),fill=document.getElementById("mission-progress-fill");if(progress)progress.textContent=done+" / "+checks.length+" COMPLETE";if(fill)fill.style.width=(done/checks.length*100)+"%"}
  checks.forEach(c=>c.addEventListener("change",update));update();
  document.querySelectorAll("[data-command]").forEach(b=>b.addEventListener("click",()=>{const input=document.getElementById("message-input");input.value=b.dataset.command;document.getElementById("chat-form").requestSubmit();document.getElementById("messages").scrollIntoView({behavior:"smooth",block:"nearest"})}));
  const clock=document.getElementById("mission-clock");function tick(){if(clock)clock.textContent=new Date().toLocaleTimeString("en-IN",{hour12:false})}tick();setInterval(tick,1000);
- async function cloudCheck(){
-  const value=document.getElementById("cloud-value"),detail=document.getElementById("cloud-detail"),lat=document.getElementById("latency-value"),ld=document.getElementById("latency-detail"),start=performance.now();
-  try{const response=await fetch("/api/health",{cache:"no-store"}),data=await response.json();if(!response.ok)throw Error("offline");const ms=Math.round(performance.now()-start);value.textContent=data.aiConfigured?"AI CONNECTED":"API ONLINE";value.style.color=data.aiConfigured?"#79f4c5":"#8deaff";detail.textContent=data.aiConfigured?"CLOUD MODEL · "+(data.model||"CONNECTED"):"Backend online · AI key not detected";lat.textContent=ms+" ms";ld.textContent="Health endpoint round trip"}
-  catch(_){value.textContent="OFFLINE";value.style.color="#ff9b9b";detail.textContent="Could not reach the backend";lat.textContent="— ms";ld.textContent="Connection unavailable"}
- }
+ async function cloudCheck(){const value=document.getElementById("cloud-value"),detail=document.getElementById("cloud-detail"),lat=document.getElementById("latency-value"),ld=document.getElementById("latency-detail"),start=performance.now();try{const res=await fetch("/api/health",{cache:"no-store"}),data=await res.json();if(!res.ok)throw Error();value.textContent=data.aiConfigured?"AI CONNECTED":"API ONLINE";value.style.color=data.aiConfigured?"#79f4c5":"#8deaff";detail.textContent=data.aiConfigured?"CLOUD MODEL · "+(data.model||"CONNECTED"):"Backend online · AI key not detected";lat.textContent=Math.round(performance.now()-start)+" ms";ld.textContent="Health endpoint round trip"}catch(_){value.textContent="OFFLINE";value.style.color="#ff9b9b";detail.textContent="Backend unavailable";lat.textContent="— ms";ld.textContent="Connection unavailable"}}
  cloudCheck();setInterval(cloudCheck,30000);
- const hand=document.getElementById("hand-toggle"),track=document.getElementById("tracking-value"),td=document.getElementById("tracking-detail"),areaReticle=document.getElementById("gesture-reticle");
- function syncHand(){const on=hand&&hand.getAttribute("aria-pressed")==="true";track.textContent=on?"TRACKING":"STANDBY";track.style.color=on?"#79f4c5":"#e6fbff";td.textContent=on?"Camera active · gesture model running":"Camera is off until activated";area.classList.toggle("hand-live",!!on)}
+ const hand=document.getElementById("hand-toggle"),track=document.getElementById("tracking-value"),td=document.getElementById("tracking-detail"),reticle=document.getElementById("gesture-reticle");
+ function syncHand(){const on=hand&&hand.getAttribute("aria-pressed")==="true";if(track){track.textContent=on?"TRACKING":"STANDBY";track.style.color=on?"#79f4c5":"#e6fbff"}if(td)td.textContent=on?"Camera active · gesture model running":"Camera is off until activated";area.classList.toggle("hand-live",!!on)}
  if(hand){new MutationObserver(syncHand).observe(hand,{attributes:true,attributeFilter:["aria-pressed"]});syncHand()}
 })();
-
 </script>
 </body>
 </html>
