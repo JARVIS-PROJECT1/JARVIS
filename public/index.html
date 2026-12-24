@@ -1351,6 +1351,11 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
 .memory-actions .pill{font-size:.58rem;padding:8px 12px}
 .memory-actions .small-btn{color:#ffb5b5;font-size:.62rem}
 
+
+/* Distinct hand-tracking symbol in the motion-control dock */
+.control-dock .hand-dock-icon{width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:linear-gradient(145deg,#123b55,#10233c);border-color:#69eaff77;color:#9df6ff;box-shadow:inset 0 0 16px #48dfff20,0 0 18px #37cfff18;transition:transform .28s ease,box-shadow .28s ease,color .28s ease}
+.control-dock summary:hover .hand-dock-icon{transform:scale(1.1);color:#e0fdff;box-shadow:inset 0 0 18px #48dfff35,0 0 22px #37cfff44}
+.control-dock .hand-dock-icon svg{filter:drop-shadow(0 0 4px #61eaff88)}
 </style>
 </head>
 <body>
@@ -1380,7 +1385,7 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
 <div class="assistant-state" id="assistant-state">SYSTEM STANDBY</div>
 <div class="caption" id="caption" aria-live="polite">JARVIS is standing by. Your command is awaited.</div>
 <div class="stage-actions"><button class="pill" id="voice-toggle" type="button" aria-pressed="true">AUDIO OUTPUT · ON</button></div>
-<details class="control-dock"><summary><span class="dock-icon">✧</span><span><strong>HOLOGRAPHIC MOTION CONTROL</strong><small>Gesture recognition interface</small></span><span class="dock-chevron">⌄</span></summary><div class="dock-content"><div class="dock-copy"><span class="dock-live"></span><span id="hand-status">CAMERA STANDBY</span></div><button class="pill" id="hand-toggle" type="button" aria-pressed="false">ACTIVATE GESTURE CONTROL</button></div></details>
+<details class="control-dock"><summary><span class="dock-icon hand-dock-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V5.8a1.6 1.6 0 0 1 3.2 0V10"/><path d="M11.2 9V4.8a1.6 1.6 0 0 1 3.2 0V10"/><path d="M14.4 9.5V6.3a1.6 1.6 0 0 1 3.2 0v7.2l1-1a1.8 1.8 0 0 1 2.6 2.4l-4.1 5a4.8 4.8 0 0 1-3.7 1.8h-2.1a4.8 4.8 0 0 1-4.2-2.5L4.4 15a1.8 1.8 0 0 1 3-2L9 14.8V11a1.6 1.6 0 0 1 3.2 0"/></svg></span><span><strong>HOLOGRAPHIC MOTION CONTROL</strong><small>Gesture recognition interface</small></span><span class="dock-chevron">⌄</span></summary><div class="dock-content"><div class="dock-copy"><span class="dock-live"></span><span id="hand-status">CAMERA STANDBY</span></div><button class="pill" id="hand-toggle" type="button" aria-pressed="false">ACTIVATE GESTURE CONTROL</button></div></details>
 <video id="hand-camera" autoplay playsinline muted class="hidden" aria-hidden="true"></video>
 <select class="hidden" id="voice-select" aria-label="JARVIS voice"><option>Default voice</option></select>
 </div>
