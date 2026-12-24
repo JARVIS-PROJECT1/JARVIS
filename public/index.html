@@ -1458,7 +1458,7 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
 </main>
 <script>
 const welcome=document.getElementById("welcome"),workspace=document.getElementById("workspace"),messages=document.getElementById("messages"),form=document.getElementById("chat-form"),input=document.getElementById("message-input"),sendButton=document.getElementById("send-button"),orb=document.getElementById("orb"),caption=document.getElementById("caption"),assistantState=document.getElementById("assistant-state"),typing=document.getElementById("typing");
-let voiceEnabled=true,mode="unified",recognition=null,listening=false,webSearchEnabled=false,researchMode=false,imageGenerationEnabled=false;
+let voiceEnabled=true,mode="unified",recognition=null,listening=false,webSearchEnabled=true,researchMode=false,imageGenerationEnabled=true;
 
 const conversation=[];
 /* Persistent, user-controlled memory is stored only in this browser. */
@@ -1500,18 +1500,7 @@ function startWorkspace(){mode="unified";welcome.classList.add("hidden");workspa
 document.getElementById("get-started").addEventListener("click",startWorkspace);
 document.getElementById("voice-toggle").addEventListener("click",event=>{voiceEnabled=!voiceEnabled;event.currentTarget.textContent="AUDIO: "+(voiceEnabled?"ON":"OFF");event.currentTarget.setAttribute("aria-pressed",String(voiceEnabled));if(!voiceEnabled&&"speechSynthesis"in window){window.speechSynthesis.cancel();orb.classList.remove("speaking")}});
 document.getElementById("clear-button").addEventListener("click",()=>{messages.replaceChildren();conversation.length=0;caption.textContent="Conversation cleared. I'm ready.";addMessage("Chat cleared. JARVIS is ready for a new task.","bot")});
-document.getElementById("web-search-toggle").addEventListener("click",event=>{webSearchEnabled=!webSearchEnabled;event.currentTarget.textContent="WEB SEARCH: "+(webSearchEnabled?"ON":"OFF");event.currentTarget.setAttribute("aria-pressed",String(webSearchEnabled));event.currentTarget.style.color=webSearchEnabled?"#8df5ff":"#82b8d0";});
-const imageGenToggle=document.getElementById("image-gen-toggle");
-imageGenToggle.addEventListener("click",event=>{
- imageGenerationEnabled=!imageGenerationEnabled;
- event.currentTarget.textContent="✧ IMAGE GEN: "+(imageGenerationEnabled?"ON":"OFF");
- event.currentTarget.setAttribute("aria-pressed",String(imageGenerationEnabled));
- input.placeholder=imageGenerationEnabled?"Describe an image for JARVIS to create…":"Enter a command for JARVIS…";
- input.maxLength=imageGenerationEnabled?1200:1000;
- setState(imageGenerationEnabled?"IMAGE GENERATION READY":"SYSTEM ONLINE");
- document.getElementById("mode-label").textContent=imageGenerationEnabled?"IMAGE GENERATION":"VOICE + TEXT READY";
- if(imageGenerationEnabled){caption.textContent="Image mode ready. Describe the scene, style and details you want.";input.focus()}
-});
+
 document.getElementById("research-toggle").addEventListener("click",event=>{
  researchMode=!researchMode;
  event.currentTarget.textContent="RESEARCH: "+(researchMode?"ON":"OFF");
@@ -1523,14 +1512,7 @@ function introduceToJudges(){const intro="Good morning, respected judges. I am J
 async function sendMessage(text){
  const clean=text.trim();if(!clean)return;
  const autoImageRequest=/(?:\\b(?:generate|create|make|draw|paint|design)\\b.{0,55}\\b(?:image|picture|illustration|artwork|photo)\\b|\\b(?:image|picture|illustration|artwork|photo)\\b.{0,40}\\b(?:of|showing|with)\\b)/i.test(clean);
- const imageRequest=imageGenerationEnabled||autoImageRequest;
- if(autoImageRequest&&!imageGenerationEnabled){
-  imageGenerationEnabled=true;
-  const toggle=document.getElementById("image-gen-toggle");
-  if(toggle){toggle.textContent="✧ IMAGE GEN: ON";toggle.setAttribute("aria-pressed","true")}
-  input.placeholder="Describe an image for JARVIS to create…";
-  document.getElementById("mode-label").textContent="IMAGE GENERATION";
- }
+ const imageRequest=autoImageRequest;
  addMessage(clean,"user");input.value="";sendButton.disabled=true;typing.classList.remove("hidden");
  setState(imageRequest?"GENERATING IMAGE":(researchMode?"RESEARCHING TOPIC":(webSearchEnabled?"SEARCHING THE WEB":"PROCESSING REQUEST")));
  orb.classList.add("listening");
@@ -1541,7 +1523,7 @@ async function sendMessage(text){
    addGeneratedImage(data.image,data.mimeType,clean,data.model||"Gemini");setState("IMAGE GENERATED");caption.textContent="Your image is ready. Describe another scene or switch IMAGE GEN off to chat.";
   }else{
    captureExplicitMemory(clean);conversation.push({role:"user",text:clean});
-   const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:conversation,searchWeb:webSearchEnabled||researchMode,researchMode,memory:loadMemory()})});
+   const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:conversation,searchWeb:true,researchMode,memory:loadMemory()})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||"Request failed");
    conversation.push({role:"model",text:data.reply});addMessage(data.reply,"bot",data.sources||[],data.searchQueries||[]);speak(data.reply);
   }
