@@ -147,7 +147,7 @@ app.post("/api/chat", async (req, res) => {
     const textBlocks = messageItems.flatMap(item =>
       Array.isArray(item.content) ? item.content.filter(part => part && part.type === "output_text") : []
     );
-    const reply = textBlocks.map(part => part.text || "").join("\\n").trim();
+    const reply = textBlocks.map(part => part.text || "").join("\n").trim();
     if (!reply) {
       return res.status(502).json({ error: activeProvider.name + " did not return a text answer. Please try rephrasing." });
     }
@@ -156,7 +156,7 @@ app.post("/api/chat", async (req, res) => {
     for (const block of textBlocks) {
       for (const annotation of (block.annotations || [])) {
         if (annotation && annotation.type === "url_citation" &&
-            typeof annotation.url === "string" && /^https?:\\/\\//i.test(annotation.url)) {
+            typeof annotation.url === "string" && /^https?:\/\//i.test(annotation.url)) {
           sources.push({
             title: String(annotation.title || "Web source").slice(0, 180),
             url: annotation.url
