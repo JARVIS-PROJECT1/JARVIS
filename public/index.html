@@ -1719,5 +1719,43 @@ fetch("/api/health").then(r=>r.json()).then(data=>{document.getElementById("syst
  if(hand){new MutationObserver(syncHand).observe(hand,{attributes:true,attributeFilter:["aria-pressed"]});syncHand()}
 })();
 </script>
+
+<script>
+/* Reliable welcome-screen entry point — independent of the main UI script. */
+(() => {
+  const boot = () => {
+    const button = document.getElementById("get-started");
+    const welcome = document.getElementById("welcome");
+    const workspace = document.getElementById("workspace");
+    if (!button || !welcome || !workspace || button.dataset.bootBound === "true") return;
+    button.dataset.bootBound = "true";
+    const enter = () => {
+      welcome.classList.add("hidden");
+      workspace.classList.remove("hidden");
+      workspace.setAttribute("aria-hidden", "false");
+      welcome.setAttribute("aria-hidden", "true");
+      const status = document.getElementById("system-status");
+      if (status) status.textContent = "SYSTEM ONLINE";
+      const mode = document.getElementById("mode-label");
+      if (mode) mode.textContent = "VOICE + TEXT READY";
+      const input = document.getElementById("message-input");
+      if (input) input.focus({ preventScroll: true });
+      window.dispatchEvent(new CustomEvent("jarvis:initialized"));
+    };
+    button.addEventListener("click", enter);
+    button.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        enter();
+      }
+    });
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
+})();
+</script>
 </body>
 </html>
