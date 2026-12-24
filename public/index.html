@@ -1522,11 +1522,20 @@ document.getElementById("research-toggle").addEventListener("click",event=>{
 function introduceToJudges(){const intro="Good morning, respected judges. I am JARVIS, your personal AI assistant. I am designed to make human-computer interaction more natural through voice and text conversations. I can understand questions, generate helpful responses, and search the web for up-to-date information when web search is enabled. My interface uses a live animated core to show when I am listening and speaking. I run through a cloud-connected system, so the work is not dependent on your computer doing all the AI processing. Thank you for your time. I am JARVIS, and I am ready for your questions.";addMessage("Jarvis — introduction for the judges","user");addMessage(intro,"bot");speak(intro);setState("PRESENTING TO THE JUDGES");}
 async function sendMessage(text){
  const clean=text.trim();if(!clean)return;
+ const autoImageRequest=/(?:\\b(?:generate|create|make|draw|paint|design)\\b.{0,55}\\b(?:image|picture|illustration|artwork|photo)\\b|\\b(?:image|picture|illustration|artwork|photo)\\b.{0,40}\\b(?:of|showing|with)\\b)/i.test(clean);
+ const imageRequest=imageGenerationEnabled||autoImageRequest;
+ if(autoImageRequest&&!imageGenerationEnabled){
+  imageGenerationEnabled=true;
+  const toggle=document.getElementById("image-gen-toggle");
+  if(toggle){toggle.textContent="✧ IMAGE GEN: ON";toggle.setAttribute("aria-pressed","true")}
+  input.placeholder="Describe an image for JARVIS to create…";
+  document.getElementById("mode-label").textContent="IMAGE GENERATION";
+ }
  addMessage(clean,"user");input.value="";sendButton.disabled=true;typing.classList.remove("hidden");
- setState(imageGenerationEnabled?"GENERATING IMAGE":(researchMode?"RESEARCHING TOPIC":(webSearchEnabled?"SEARCHING THE WEB":"PROCESSING REQUEST")));
+ setState(imageRequest?"GENERATING IMAGE":(researchMode?"RESEARCHING TOPIC":(webSearchEnabled?"SEARCHING THE WEB":"PROCESSING REQUEST")));
  orb.classList.add("listening");
  try{
-  if(imageGenerationEnabled){
+  if(imageRequest){
    const response=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:clean})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||"Image generation failed.");
    addGeneratedImage(data.image,data.mimeType,clean,data.model||"Gemini");setState("IMAGE GENERATED");caption.textContent="Your image is ready. Describe another scene or switch IMAGE GEN off to chat.";
@@ -1537,7 +1546,7 @@ async function sendMessage(text){
    conversation.push({role:"model",text:data.reply});addMessage(data.reply,"bot",data.sources||[],data.searchQueries||[]);speak(data.reply);
   }
  }catch(error){
-  if(!imageGenerationEnabled&&conversation.length&&conversation[conversation.length-1].role==="user")conversation.pop();
+  if(!imageRequest&&conversation.length&&conversation[conversation.length-1].role==="user")conversation.pop();
   caption.textContent=error.message||"I couldn't reach the service.";addMessage(error.message||"I couldn't complete that request. Please try again.","bot");setState("CONNECTION ISSUE");
  }finally{typing.classList.add("hidden");orb.classList.remove("listening");sendButton.disabled=false;input.focus()}
 }
