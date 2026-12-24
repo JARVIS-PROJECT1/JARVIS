@@ -579,7 +579,6 @@ footer{font-size:.58rem;letter-spacing:.24em;color:#62779d;padding:10px}
 @media(max-width:520px){.welcome-reactor{width:100px;height:100px;margin-bottom:24px}.welcome h1{font-size:3rem;letter-spacing:.13em}.welcome-foot{margin-top:30px;font-size:.5rem}.get-started{padding:15px 24px}.stage{min-height:520px}.dock-content{align-items:flex-start;flex-direction:column}.control-dock{width:100%}}
 
 </style>
-</head>
 <style>
 :root{color-scheme:dark;--cyan:#72eaff;--blue:#328dff;--muted:#91a9bd;--line:#24435c;--panel:rgba(8,22,39,.82)}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;color:#eafaff;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,sans-serif;background:radial-gradient(ellipse at 25% 30%,#102e50 0%,#071321 45%,#030711 100%);overflow-x:hidden}
@@ -1232,7 +1231,65 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
 @media(max-width:900px){.shell{width:94vw}.workspace{height:auto;min-height:0;grid-template-columns:1fr;gap:16px}.stage{min-height:570px}.orb-area{height:330px}.chat-panel{height:58vh;min-height:430px}.control-dock{bottom:18px}.stage-label{top:22px;left:22px}}
 @media(max-width:560px){header{height:52px;padding:0 3px 12px}.brand{font-size:.88rem;letter-spacing:.22em}.status{font-size:.54rem;padding:7px 9px}.welcome-reactor{width:160px;height:160px}.welcome-reactor span{inset:52px}.welcome h1{font-size:clamp(2.8rem,13vw,4.5rem);letter-spacing:.12em}.welcome p{font-size:.8rem;letter-spacing:.04em}.welcome-foot{margin-top:42px}.workspace{padding-top:14px}.stage{min-height:520px}.orb-area{height:275px;margin-top:35px}.orb{width:175px;height:175px}.orb:before{inset:-18px}.orb:after{inset:-32px}.caption{font-size:.82rem;padding:0 25px}.control-dock{left:12px;right:12px;bottom:12px}.dock-content{padding-left:12px;flex-wrap:wrap}.chat-panel{height:62vh;min-height:420px}.chat-head{padding:16px}.composer{gap:7px;padding:11px}.composer input{padding:0 11px;font-size:.8rem}.send{padding:0 12px}.mic{width:43px;min-width:43px}.chat-tools{padding:0 12px 12px}.bubble{max-width:94%;font-size:.82rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* JARVIS 2.0 — particle reactor and mission control */
+.orb-area{position:relative;isolation:isolate}
+#reactor-particles{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none;mix-blend-mode:screen;filter:drop-shadow(0 0 7px #35cfff66)}
+#gesture-reticle{position:absolute;z-index:12;width:34px;height:34px;border:1px solid #9dfaff;border-radius:50%;left:50%;top:50%;opacity:0;transform:translate(-50%,-50%) scale(.7);pointer-events:none;box-shadow:0 0 18px #44dfff,inset 0 0 12px #44dfff55;transition:opacity .18s,transform .18s}
+#gesture-reticle:before,#gesture-reticle:after{content:"";position:absolute;background:#bafaff;box-shadow:0 0 8px #4bdfff}
+#gesture-reticle:before{width:1px;height:52px;left:50%;top:-10px}
+#gesture-reticle:after{height:1px;width:52px;top:50%;left:-10px}
+.orb-area.hand-live #gesture-reticle{opacity:.9;transform:translate(-50%,-50%) scale(1)}
+.orb.hologram-locked{filter:brightness(1.35) saturate(1.3);box-shadow:0 0 65px #c2fbff,0 0 150px #138dffcc,inset 0 0 50px #dfffff!important}
+.orb.hand-controlled{transform:perspective(900px) rotateX(var(--hand-tilt-y,0deg)) rotateY(var(--hand-tilt-x,0deg)) rotateZ(var(--hand-rot,0deg))!important;transition:transform .12s ease-out}
+.mission-control{grid-column:1/-1;margin:10px 0 22px;padding:clamp(18px,3vw,30px);border:1px solid #3d8cb65c;border-radius:25px;background:linear-gradient(145deg,#091b30ed,#050c18f2);box-shadow:0 24px 75px #0007,inset 0 1px #ffffff12;position:relative;overflow:hidden}
+.mission-control:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 15%,#35cfff08 48%,transparent 75%);background-size:220% 100%;animation:missionSweep 12s linear infinite}
+@keyframes missionSweep{to{background-position:-220% 0}}
+.mission-heading,.board-title{display:flex;align-items:center;justify-content:space-between;gap:16px;position:relative}
+.mission-kicker{font-size:.62rem;letter-spacing:.24em;color:#71dff5}
+.mission-heading h2{margin:7px 0 4px;font-size:clamp(1.35rem,3vw,2rem);letter-spacing:.18em;color:#e8fbff}
+.mission-heading p{margin:0;color:#8daabd;font-size:.82rem}
+.mission-clock{min-width:128px;text-align:right;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 8px;color:#b7f7ff}
+.mission-clock strong{font-variant-numeric:tabular-nums;font-size:1.15rem;letter-spacing:.08em}
+.mission-clock small{grid-column:2;color:#7899ae;font-size:.55rem;letter-spacing:.16em}
+.telemetry-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5af3bc;box-shadow:0 0 12px #5af3bc;flex:none}
+.telemetry-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0;position:relative}
+.telemetry-card{position:relative;overflow:hidden;padding:16px 16px 19px;border:1px solid #34769a55;border-radius:15px;background:linear-gradient(145deg,#102c46aa,#071426bb);display:flex;flex-direction:column;gap:7px;min-height:112px}
+.telemetry-label{font-size:.59rem;letter-spacing:.2em;color:#7ca9c1}
+.telemetry-card strong{font-size:1.12rem;letter-spacing:.08em;color:#e6fbff;text-shadow:0 0 15px #44cfff33;font-variant-numeric:tabular-nums}
+.telemetry-card small{font-size:.67rem;color:#86a9be}
+.telemetry-line{position:absolute;bottom:0;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,#4edfff,transparent);opacity:.7}
+.mission-lower{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;position:relative}
+.mission-board,.quick-panel{padding:19px;border:1px solid #2c607b77;border-radius:17px;background:#061321a8;min-width:0}
+.board-title h3{font-size:.9rem;letter-spacing:.14em;margin:5px 0 0;color:#e7faff}
+.mission-count{font-size:.62rem;letter-spacing:.1em;color:#8deaff}
+.mission-progress-track{height:4px;background:#173149;border-radius:9px;margin:16px 0;overflow:hidden}
+#mission-progress-fill{display:block;width:0;height:100%;border-radius:9px;background:linear-gradient(90deg,#328dff,#8df5ff);box-shadow:0 0 14px #4edfff;transition:width .35s}
+.mission-list{display:grid;gap:4px}
+.mission-item{display:grid;grid-template-columns:0 17px 1fr auto;align-items:center;gap:11px;padding:10px 8px;border-radius:10px;cursor:pointer;transition:background .2s}
+.mission-item:hover{background:#12304a88}
+.mission-item input{width:0;height:0;opacity:0;position:absolute}
+.mission-check{width:16px;height:16px;border:1px solid #4c829f;border-radius:5px;display:grid;place-items:center}
+.mission-item input:checked+.mission-check{background:#40dcb5;border-color:#40dcb5;box-shadow:0 0 12px #40dcb566}
+.mission-item input:checked+.mission-check:after{content:"✓";font-size:11px;color:#031c22;font-weight:900}
+.mission-item b{display:block;font-size:.76rem;color:#d9f3ff;font-weight:650}
+.mission-item small{display:block;font-size:.65rem;color:#799bb1;margin-top:3px}
+.mission-item em{font-style:normal;font-size:.52rem;letter-spacing:.12em;color:#73bfd9}
+.mission-item:has(input:checked) b{text-decoration:line-through;color:#7d9caf}
+.quick-spark{font-size:1.2rem;color:#8df5ff;text-shadow:0 0 14px #39cfff}
+.quick-commands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.quick-commands button{min-width:0;text-align:left;padding:13px 10px;border:1px solid #2f668655;border-radius:12px;background:linear-gradient(145deg,#102c46,#081628);color:#dffaff;transition:transform .2s,border-color .2s,box-shadow .2s}
+.quick-commands button:hover{transform:translateY(-3px);border-color:#7beeff;box-shadow:0 0 22px #168dff2b}
+.quick-commands button span{display:block;color:#8df5ff;font-size:1.2rem;margin-bottom:9px}
+.quick-commands button b{display:block;font-size:.68rem}
+.quick-commands button small{display:block;color:#789bb2;font-size:.58rem;line-height:1.4;margin-top:5px}
+.mission-footer{display:flex;align-items:center;gap:8px;margin-top:18px;padding-top:13px;border-top:1px solid #24435a;font-size:.52rem;letter-spacing:.1em;color:#7294a9}
+@media(max-width:850px){.telemetry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mission-lower{grid-template-columns:1fr}.quick-commands{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.mission-heading{align-items:flex-start}.mission-heading p{max-width:220px;line-height:1.5}.mission-clock{min-width:95px}.mission-clock strong{font-size:.95rem}.mission-control{padding:15px;border-radius:18px}.telemetry-card{padding:12px;min-height:100px}.mission-board,.quick-panel{padding:13px}.mission-item{gap:8px}.mission-item em{display:none}.quick-commands{grid-template-columns:1fr}.quick-commands button{display:grid;grid-template-columns:24px 1fr;column-gap:8px;align-items:center}.quick-commands button span{grid-row:span 2;margin:0}.quick-commands button small{margin-top:2px}}
+@media(prefers-reduced-motion:reduce){#reactor-particles{display:none}.mission-control:before{animation:none}}
 </style>
+</head>
 <body>
 <main class="shell">
 <header><div class="brand">J.A.R.V.I.S</div><div class="status"><span class="dot"></span><span id="system-status">INITIALIZING</span></div></header>
@@ -1247,7 +1304,7 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
 <section class="workspace hidden" id="workspace">
 <div class="stage">
 <div class="stage-label">NEURAL CORE / LIVE VISUALIZATION</div>
-<div class="orb-area"><div class="orb" id="orb" role="img" aria-label="Animated JARVIS holographic reactor"><div class="reactor-assembly" aria-hidden="true">
+<div class="orb-area"><canvas id="reactor-particles" aria-hidden="true"></canvas><div id="gesture-reticle" aria-hidden="true"></div><div class="orb" id="orb" role="img" aria-label="Animated JARVIS holographic reactor"><div class="reactor-assembly" aria-hidden="true">
 <div class="reactor-halo halo-a"></div><div class="reactor-halo halo-b"></div>
 <div class="reactor-cage cage-top"><i></i><i></i><i></i><i></i></div><div class="reactor-cage cage-bottom"><i></i><i></i><i></i><i></i></div>
 <div class="reactor-fin fin-a"></div><div class="reactor-fin fin-b"></div><div class="reactor-fin fin-c"></div><div class="reactor-fin fin-d"></div><div class="reactor-fin fin-e"></div><div class="reactor-fin fin-f"></div>
@@ -1271,6 +1328,37 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
 <form class="composer" id="chat-form"><input id="message-input" autocomplete="off" maxlength="1000" placeholder="Enter a command for JARVIS…" aria-label="Message JARVIS"><button class="send" id="send-button" type="submit">SEND ↗</button><button class="mic" id="mic-button" type="button" title="Speak your message" aria-label="Speak your message">◉</button></form>
 <div class="chat-tools"><button class="small-btn" id="clear-button">↺ CLEAR SESSION</button><button class="small-btn" id="web-search-toggle" type="button" aria-pressed="false">⌕ WEB SEARCH: OFF</button></div>
 </div>
+
+<section class="mission-control" id="mission-control" aria-label="JARVIS mission control">
+  <div class="mission-heading"><div><span class="mission-kicker">STARK INDUSTRIES / OPERATIONS</span><h2>MISSION CONTROL</h2><p>Live system overview · command queue · active objectives</p></div><div class="mission-clock"><span class="telemetry-dot"></span><strong id="mission-clock">--:--:--</strong><small>LOCAL SYSTEM TIME</small></div></div>
+  <div class="telemetry-grid">
+    <article class="telemetry-card"><span class="telemetry-label">CLOUD LINK</span><strong id="cloud-value">CHECKING</strong><small id="cloud-detail">Connecting to JARVIS backend</small><i class="telemetry-line"></i></article>
+    <article class="telemetry-card"><span class="telemetry-label">API RESPONSE</span><strong id="latency-value">— ms</strong><small id="latency-detail">Awaiting health check</small><i class="telemetry-line"></i></article>
+    <article class="telemetry-card"><span class="telemetry-label">REACTOR PARTICLES</span><strong id="particle-value">2,200</strong><small>REAL-TIME 3D FIELD</small><i class="telemetry-line"></i></article>
+    <article class="telemetry-card"><span class="telemetry-label">HAND TRACKING</span><strong id="tracking-value">STANDBY</strong><small id="tracking-detail">Camera is off until activated</small><i class="telemetry-line"></i></article>
+  </div>
+  <div class="mission-lower">
+    <article class="mission-board">
+      <div class="board-title"><div><span class="mission-kicker">PRIORITY OBJECTIVES</span><h3>ACTIVE MISSIONS</h3></div><span class="mission-count" id="mission-progress">0 / 4 COMPLETE</span></div>
+      <div class="mission-progress-track"><span id="mission-progress-fill"></span></div>
+      <div class="mission-list">
+        <label class="mission-item"><input type="checkbox" data-mission-check><span class="mission-check"></span><span><b>Initialize neural reactor</b><small>Bring the holographic core online</small></span><em>CORE</em></label>
+        <label class="mission-item"><input type="checkbox" data-mission-check><span class="mission-check"></span><span><b>Establish cloud connection</b><small>Verify the remote AI service</small></span><em>NETWORK</em></label>
+        <label class="mission-item"><input type="checkbox" data-mission-check><span class="mission-check"></span><span><b>Calibrate gesture interface</b><small>Test open palm, fist and pinch</small></span><em>VISION</em></label>
+        <label class="mission-item"><input type="checkbox" data-mission-check><span class="mission-check"></span><span><b>Prepare exhibition briefing</b><small>Run through the JARVIS demo</small></span><em>DEMO</em></label>
+      </div>
+    </article>
+    <article class="quick-panel">
+      <div class="board-title"><div><span class="mission-kicker">DIRECTIVE INTERFACE</span><h3>QUICK COMMANDS</h3></div><span class="quick-spark">✦</span></div>
+      <div class="quick-commands">
+        <button type="button" data-command="Run a full JARVIS system diagnostic and explain the results."><span>⌁</span><b>Run diagnostics</b><small>Check system readiness</small></button>
+        <button type="button" data-command="Help me prepare an impressive live demonstration of JARVIS for my exhibition judges."><span>◈</span><b>Demo briefing</b><small>Prepare the presentation</small></button>
+        <button type="button" data-command="Give me three ambitious but realistic upgrades for JARVIS, with an implementation plan."><span>✧</span><b>Plan upgrades</b><small>Design the next evolution</small></button>
+      </div>
+      <div class="mission-footer"><span class="telemetry-dot"></span> ALL SYSTEMS ARE LOCALLY VISUALIZED · AI RUNS THROUGH THE CLOUD</div>
+    </article>
+  </div>
+</section>
 </section>
 <footer>J.A.R.V.I.S. // PERSONAL AI INTERFACE // EXHIBITION BUILD</footer>
 </main>
@@ -1310,7 +1398,9 @@ function handleHandResults(results){
     gestureCandidate="";gestureFrames=0;
     if(Date.now()-lastHandSeen>1100){
       reactorOpen=false;
-      orb.classList.remove("reactor-exploded","hand-controlled");
+      orb.classList.remove("reactor-exploded","hand-controlled","hologram-locked");
+      const reticle=document.getElementById("gesture-reticle");if(reticle)reticle.style.opacity="0";
+      const area=document.querySelector(".orb-area");if(area)area.classList.remove("hand-live");
       orb.style.setProperty("--hand-rot","0deg");
       setState("CAMERA ACTIVE — SHOW YOUR HAND");
     }
@@ -1343,6 +1433,10 @@ function handleHandResults(results){
   // Only rotate the reactor; never translate or scale it with hand position.
   const palmAngle=Math.atan2(hand[5].y-hand[17].y,hand[5].x-hand[17].x)*180/Math.PI;
   const rotation=Math.max(-75,Math.min(75,palmAngle));
+  const palmCenter=hand[9];
+  const tiltX=Math.max(-22,Math.min(22,(.5-palmCenter.x)*44));
+  const tiltY=Math.max(-18,Math.min(18,(palmCenter.y-.5)*36));
+  const pinch=handDistance(hand[4],hand[8])<handDistance(hand[0],hand[9])*.34;
   orb.classList.add("hand-controlled");
   const wasOpen=orb.classList.contains("reactor-exploded");
   if(wasOpen!==reactorOpen){
@@ -1352,7 +1446,13 @@ function handleHandResults(results){
     window.jarvisReactorTransition=setTimeout(()=>orb.classList.remove("reactor-transitioning"),1450);
   }
   orb.style.setProperty("--hand-rot",rotation.toFixed(1)+"deg");
-  setState(reactorOpen?"REACTOR EXPANDED — OPEN PALM":"REACTOR ASSEMBLED — CLOSED FIST");document.getElementById("hand-status").textContent=reactorOpen?"OPEN PALM DETECTED":"CLOSED FIST DETECTED";
+  orb.style.setProperty("--hand-tilt-x",tiltX.toFixed(1)+"deg");
+  orb.style.setProperty("--hand-tilt-y",tiltY.toFixed(1)+"deg");
+  orb.classList.toggle("hologram-locked",pinch);
+  const gestureReticle=document.getElementById("gesture-reticle");
+  const orbArea=document.querySelector(".orb-area");
+  if(gestureReticle&&orbArea){const bounds=orbArea.getBoundingClientRect();gestureReticle.style.left=(palmCenter.x*bounds.width)+"px";gestureReticle.style.top=(palmCenter.y*bounds.height)+"px";orbArea.classList.add("hand-live");}
+  setState(pinch?"HOLOGRAM LOCKED — PINCH GESTURE":(reactorOpen?"REACTOR EXPANDED — OPEN PALM":"REACTOR ASSEMBLED — CLOSED FIST"));document.getElementById("hand-status").textContent=reactorOpen?"OPEN PALM DETECTED":"CLOSED FIST DETECTED";
 }
 async function loadHandTracker(){
   if(handTracker)return handTracker;
