@@ -1338,6 +1338,19 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
  .dock-content{align-items:flex-start;flex-direction:column}
 }
 
+
+/* JARVIS MEMORY CORE */
+.memory-panel{margin:0 16px 15px;padding:15px;border:1px solid #58dfff35;border-radius:15px;background:linear-gradient(145deg,#0a2036,#071321);box-shadow:inset 0 1px #ffffff08}
+.memory-panel.hidden{display:none!important}
+.memory-top,.memory-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.memory-top strong{display:block;color:#b8f7ff;font-size:.7rem;letter-spacing:.16em}
+.memory-top small,.memory-panel p{display:block;color:#819eb8;font-size:.68rem;margin:5px 0 0}
+.memory-indicator{font-size:.55rem;letter-spacing:.12em;color:#79edc2;border:1px solid #55e8b044;padding:5px 8px;border-radius:99px}
+#memory-notes{display:block;width:100%;resize:vertical;margin:12px 0 10px;padding:11px 12px;border:1px solid #31536b;border-radius:10px;background:#04101d;color:#e8faff;font:inherit;font-size:.78rem;line-height:1.5;outline:none}
+#memory-notes:focus{border-color:#77eaff;box-shadow:0 0 0 3px #56e7ff18}
+.memory-actions .pill{font-size:.58rem;padding:8px 12px}
+.memory-actions .small-btn{color:#ffb5b5;font-size:.62rem}
+
 </style>
 </head>
 <body>
@@ -1376,7 +1389,13 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
 <div id="messages" aria-live="polite"><div class="bubble bot">JARVIS online. Systems are ready. How may I assist?</div></div>
 <div class="typing hidden" id="typing">JARVIS is processing your request…</div>
 <form class="composer" id="chat-form"><input id="message-input" autocomplete="off" maxlength="1000" placeholder="Enter a command for JARVIS…" aria-label="Message JARVIS"><button class="send" id="send-button" type="submit">SEND ↗</button><button class="mic" id="mic-button" type="button" title="Speak your message" aria-label="Speak your message">◉</button></form>
-<div class="chat-tools"><button class="small-btn" id="clear-button">↺ CLEAR SESSION</button><button class="small-btn" id="web-search-toggle" type="button" aria-pressed="false">⌕ WEB SEARCH: OFF</button></div>
+<div class="chat-tools"><button class="small-btn" id="clear-button">↺ CLEAR SESSION</button><button class="small-btn" id="web-search-toggle" type="button" aria-pressed="false">⌕ WEB SEARCH: OFF</button><button class="small-btn" id="memory-toggle" type="button" aria-expanded="false">◈ MEMORY: ON</button></div>
+<section class="memory-panel hidden" id="memory-panel" aria-label="JARVIS memory manager">
+ <div class="memory-top"><div><strong>JARVIS MEMORY CORE</strong><small id="memory-count">0 SAVED NOTES</small></div><span class="memory-indicator">LOCAL STORAGE</span></div>
+ <p>JARVIS can use these notes in future chats on this browser. Add useful preferences or project details. Notes stay on this device unless you clear them.</p>
+ <textarea id="memory-notes" rows="4" maxlength="4000" placeholder="Example: I'm building JARVIS for my school exhibition. I prefer cloud-based processing."></textarea>
+ <div class="memory-actions"><button class="pill" id="memory-save" type="button">SAVE MEMORY</button><button class="small-btn" id="memory-clear" type="button">CLEAR ALL</button></div>
+</section>
 </div>
 
 <details class="mission-control" id="mission-control" aria-label="JARVIS mission control">
@@ -1415,7 +1434,23 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
 <script>
 const welcome=document.getElementById("welcome"),workspace=document.getElementById("workspace"),messages=document.getElementById("messages"),form=document.getElementById("chat-form"),input=document.getElementById("message-input"),sendButton=document.getElementById("send-button"),orb=document.getElementById("orb"),caption=document.getElementById("caption"),assistantState=document.getElementById("assistant-state"),typing=document.getElementById("typing");
 let voiceEnabled=true,mode="unified",recognition=null,listening=false,webSearchEnabled=false;
+
 const conversation=[];
+/* Persistent, user-controlled memory is stored only in this browser. */
+const MEMORY_KEY="jarvis_memory_v1";
+const memoryPanel=document.getElementById("memory-panel");
+const memoryNotes=document.getElementById("memory-notes");
+const memoryToggle=document.getElementById("memory-toggle");
+const memoryCount=document.getElementById("memory-count");
+function loadMemory(){try{return localStorage.getItem(MEMORY_KEY)||""}catch(_){return ""}}
+function renderMemory(){const value=loadMemory();memoryNotes.value=value;const lines=value.split("\\n").filter(x=>x.trim());memoryCount.textContent=lines.length+" SAVED "+(lines.length===1?"NOTE":"NOTES");memoryToggle.textContent="◈ MEMORY: "+(value.trim()?"ON":"EMPTY")}
+function saveMemory(value){try{localStorage.setItem(MEMORY_KEY,value.slice(0,4000));renderMemory();return true}catch(_){addMessage("Memory could not be saved. Check your browser storage settings.","bot");return false}}
+renderMemory();
+memoryToggle.addEventListener("click",()=>{const opening=memoryPanel.classList.contains("hidden");memoryPanel.classList.toggle("hidden",!opening);memoryToggle.setAttribute("aria-expanded",String(opening));if(opening)memoryNotes.focus()});
+document.getElementById("memory-save").addEventListener("click",()=>{if(saveMemory(memoryNotes.value))addMessage("Memory updated. I'll use these notes in future chats on this browser.","bot")});
+document.getElementById("memory-clear").addEventListener("click",()=>{if(!confirm("Clear all JARVIS memories saved in this browser?"))return;try{localStorage.removeItem(MEMORY_KEY);renderMemory();addMessage("All saved JARVIS memories were cleared.","bot")}catch(_){addMessage("I couldn't clear browser memory.","bot")}});
+function captureExplicitMemory(text){const match=text.match(/^(?:jarvis[, ]*)?(?:please\\s+)?remember(?: that)?\\s+(.+)$/i);if(!match)return;const fact=match[1].trim();if(!fact)return;const current=loadMemory().split("\\n").map(x=>x.trim()).filter(Boolean);if(!current.some(x=>x.toLowerCase()===fact.toLowerCase()))current.push(fact);saveMemory(current.slice(-30).join("\\n"))}
+
 const voiceSelect=document.getElementById("voice-select");
 function refreshVoices(){if(!("speechSynthesis"in window))return;const voices=window.speechSynthesis.getVoices();if(!voices.length)return;const british=voices.filter(v=>/^en[-_]GB$/i.test(v.lang));const english=voices.filter(v=>/^en([_-]|$)/i.test(v.lang));const choices=british.length?british:(english.length?english:voices);voiceSelect.replaceChildren();choices.forEach(v=>{const option=document.createElement("option");option.value=v.voiceURI;option.textContent=v.name+" ("+v.lang+")";voiceSelect.appendChild(option)});const preferred=choices.find(v=>/natural|neural/i.test(v.name))||choices.find(v=>/daniel|ryan|george|james|oliver|arthur|brian/i.test(v.name))||choices[0];voiceSelect.value=preferred.voiceURI}
 if("speechSynthesis"in window){refreshVoices();window.speechSynthesis.onvoiceschanged=refreshVoices}
@@ -1429,7 +1464,7 @@ document.getElementById("voice-toggle").addEventListener("click",event=>{voiceEn
 document.getElementById("clear-button").addEventListener("click",()=>{messages.replaceChildren();conversation.length=0;caption.textContent="Conversation cleared. I'm ready.";addMessage("Chat cleared. JARVIS is ready for a new task.","bot")});
 document.getElementById("web-search-toggle").addEventListener("click",event=>{webSearchEnabled=!webSearchEnabled;event.currentTarget.textContent="WEB SEARCH: "+(webSearchEnabled?"ON":"OFF");event.currentTarget.setAttribute("aria-pressed",String(webSearchEnabled));event.currentTarget.style.color=webSearchEnabled?"#8df5ff":"#82b8d0";});
 function introduceToJudges(){const intro="Good morning, respected judges. I am JARVIS, your personal AI assistant. I am designed to make human-computer interaction more natural through voice and text conversations. I can understand questions, generate helpful responses, and search the web for up-to-date information when web search is enabled. My interface uses a live animated core to show when I am listening and speaking. I run through a cloud-connected system, so the work is not dependent on your computer doing all the AI processing. Thank you for your time. I am JARVIS, and I am ready for your questions.";addMessage("Jarvis — introduction for the judges","user");addMessage(intro,"bot");speak(intro);setState("PRESENTING TO THE JUDGES");}
-async function sendMessage(text){const clean=text.trim();if(!clean)return;addMessage(clean,"user");input.value="";sendButton.disabled=true;typing.classList.remove("hidden");setState(webSearchEnabled?"SEARCHING THE WEB":"PROCESSING REQUEST");orb.classList.add("listening");try{conversation.push({role:"user",text:clean});const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:conversation,searchWeb:webSearchEnabled})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Request failed");conversation.push({role:"model",text:data.reply});addMessage(data.reply,"bot",data.sources||[],data.searchQueries||[]);speak(data.reply)}catch(error){if(conversation.length&&conversation[conversation.length-1].role==="user")conversation.pop();caption.textContent=error.message||"I couldn't reach the server.";addMessage(error.message||"I couldn't reach the server. Please try again.","bot");setState("CONNECTION ISSUE")}finally{typing.classList.add("hidden");orb.classList.remove("listening");sendButton.disabled=false;input.focus()}}
+async function sendMessage(text){const clean=text.trim();if(!clean)return;addMessage(clean,"user");input.value="";sendButton.disabled=true;typing.classList.remove("hidden");setState(webSearchEnabled?"SEARCHING THE WEB":"PROCESSING REQUEST");orb.classList.add("listening");try{captureExplicitMemory(clean);conversation.push({role:"user",text:clean});const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:conversation,searchWeb:webSearchEnabled,memory:loadMemory()})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Request failed");conversation.push({role:"model",text:data.reply});addMessage(data.reply,"bot",data.sources||[],data.searchQueries||[]);speak(data.reply)}catch(error){if(conversation.length&&conversation[conversation.length-1].role==="user")conversation.pop();caption.textContent=error.message||"I couldn't reach the server.";addMessage(error.message||"I couldn't reach the server. Please try again.","bot");setState("CONNECTION ISSUE")}finally{typing.classList.add("hidden");orb.classList.remove("listening");sendButton.disabled=false;input.focus()}}
 form.addEventListener("submit",event=>{event.preventDefault();sendMessage(input.value)});
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 const micButton=document.getElementById("mic-button");
