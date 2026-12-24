@@ -4,7 +4,7 @@ const path = require("path");
 const app = express();
 const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash";
+const GEMINI_CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || "gemini-3.5-flash-lite";
 const GEMINI_IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image";
 
 app.use(express.json({ limit: "1mb" }));
@@ -89,7 +89,7 @@ app.post("/api/chat", async (req, res) => {
       console.error("Gemini chat request failed:", response.status, detail);
       if (response.status === 429) return res.status(429).json({ error: "Gemini is currently rate-limited or out of usage. Please try again later." });
       if (response.status === 401 || response.status === 403) return res.status(502).json({ error: "Gemini rejected the API key or permissions. Check GEMINI_API_KEY and model access in the provider settings." });
-      if (response.status === 400 || response.status === 404) return res.status(502).json({ error: "Gemini could not accept this chat request. Check that GEMINI_CHAT_MODEL is available for this API key." });
+      if (response.status === 400 || response.status === 404) return res.status(502).json({ error: "Gemini rejected the chat model or request. JARVIS now defaults to gemini-3.5-flash-lite; check GEMINI_CHAT_MODEL in Render if this continues." });
       return res.status(502).json({ error: "Gemini is temporarily unavailable. Please try again shortly." });
     }
 
