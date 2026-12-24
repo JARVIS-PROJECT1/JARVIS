@@ -3,11 +3,10 @@ const path = require("path");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-6.2-sol";
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
-const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-flare";
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image";
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -15,15 +14,15 @@ app.get("/api/health", (_req, res) => {
   res.json({
     status: "online",
     assistant: "JARVIS",
-    mode: (GROQ_API_KEY || OPENAI_API_KEY) ? "live" : "setup_required",
-    aiConfigured: Boolean(GROQ_API_KEY || OPENAI_API_KEY),
-    chatProvider: GROQ_API_KEY ? "Groq (primary) + OpenAI (fallback)" : "OpenAI",
-    chatConfigured: Boolean(GROQ_API_KEY || OPENAI_API_KEY),
+    mode: GROQ_API_KEY ? "live" : "setup_required",
+    aiConfigured: Boolean(GROQ_API_KEY),
+    chatProvider: "Groq",
+    chatConfigured: Boolean(GROQ_API_KEY),
     groqConfigured: Boolean(GROQ_API_KEY),
-    openaiConfigured: Boolean(OPENAI_API_KEY),
-    imageProvider: "OpenAI",
-    imageGenerationConfigured: Boolean(OPENAI_API_KEY),
-    model: GROQ_API_KEY ? GROQ_MODEL : (OPENAI_API_KEY ? OPENAI_MODEL : null),
+    imageProvider: "Google Gemini",
+    imageGenerationConfigured: Boolean(GEMINI_API_KEY),
+    geminiConfigured: Boolean(GEMINI_API_KEY),
+    model: GROQ_API_KEY ? GROQ_MODEL : null,
     message: "JARVIS backend is running."
   });
 });
@@ -41,8 +40,8 @@ app.post("/api/chat", async (req, res) => {
   if (!messages.length || !messages.some(item => item.role === "user")) {
     return res.status(400).json({ error: "Please enter a message." });
   }
-  if (!GROQ_API_KEY && !OPENAI_API_KEY) {
-    return res.status(503).json({ error: "No chat AI provider is configured. Add GROQ_API_KEY or OPENAI_API_KEY in Render Environment settings. Ask a parent or guardian to manage the API account and billing." });
+  if (!GROQ_API_KEY) {
+    return res.status(503).json({ error: "Groq is not configured. Add GROQ_API_KEY in Render Environment settings. Ask a parent or guardian to manage the API account and billing." });
   }
 
   try {
@@ -66,80 +65,20 @@ app.post("/api/chat", async (req, res) => {
       max_output_tokens: req.body.researchMode === true ? 900 : 500
     };
 
-    const providers = [];
-    if (GROQ_API_KEY) {
-      const groqBody = { ...requestBody };
-      if (req.body.searchWeb === true || req.body.researchMode === true) {
-        groqBody.tools = [{ type: "browser_search" }];
-      }
-      providers.push({
-        name: "Groq",
-        model: GROQ_MODEL,
-        url: "https://api.groq.com/openai/v1/responses",
-        key: GROQ_API_KEY,
-        body: groqBody
-      });
-    }
-    if (OPENAI_API_KEY) {
-      const openaiBody = { ...requestBody, model: OPENAI_MODEL };
-      if (req.body.searchWeb === true || req.body.researchMode === true) {
-        openaiBody.tools = [{ type: "web_search" }];
-      }
-      providers.push({
-        name: "OpenAI",
-        model: OPENAI_MODEL,
-        url: "https://api.openai.com/v1/responses",
-        key: OPENAI_API_KEY,
-        body: openaiBody
-      });
-    }
-
-    let data = null;
-    let activeProvider = null;
-    let lastProviderError = null;
-    for (const provider of providers) {
-      try {
-        const response = await fetch(provider.url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + provider.key
-          },
-          signal: AbortSignal.timeout(90000),
-          body: JSON.stringify(provider.body)
-        });
-        const responseData = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          lastProviderError = {
-            provider: provider.name,
-            status: response.status,
-            detail: responseData.error?.message || "Unknown API error"
-          };
-          console.error(provider.name + " chat request failed:", response.status, lastProviderError.detail);
-          continue;
-        }
-        data = responseData;
-        activeProvider = provider;
-        break;
-      } catch (providerError) {
-        lastProviderError = {
-          provider: provider.name,
-          status: 502,
-          detail: providerError.message
-        };
-        console.error(provider.name + " connection error:", providerError.message);
-      }
-    }
-
-    if (!data || !activeProvider) {
-      const status = lastProviderError?.status === 429 ? 429 : 502;
-      if (status === 429) {
-        return res.status(429).json({ error: "Groq and OpenAI are currently rate-limited or out of usage. Try again later or check provider limits." });
-      }
-      if (lastProviderError?.status === 401 || lastProviderError?.status === 403) {
-        return res.status(502).json({ error: "Both configured chat providers failed authentication or permissions. Check their API keys in Render Environment settings." });
-      }
-      return res.status(502).json({ error: "Groq and OpenAI are temporarily unavailable. Please try again shortly." });
+    const groqBody = { ...requestBody };
+    if (req.body.searchWeb === true || req.body.researchMode === true) groqBody.tools = [{ type: "browser_search" }];
+    const response = await fetch("https://api.groq.com/openai/v1/responses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + GROQ_API_KEY },
+      signal: AbortSignal.timeout(90000),
+      body: JSON.stringify(groqBody)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("Groq chat request failed:", response.status, data.error?.message || "Unknown API error");
+      if (response.status === 429) return res.status(429).json({ error: "Groq is currently rate-limited or out of usage. Try again later or check the provider limits." });
+      if (response.status === 401 || response.status === 403) return res.status(502).json({ error: "Groq rejected the API key or permissions. Check GROQ_API_KEY in Render Environment settings." });
+      return res.status(502).json({ error: "Groq is temporarily unavailable. Please try again shortly." });
     }
 
     const outputItems = Array.isArray(data.output) ? data.output : [];
@@ -149,7 +88,7 @@ app.post("/api/chat", async (req, res) => {
     );
     const reply = textBlocks.map(part => part.text || "").join("\n").trim();
     if (!reply) {
-      return res.status(502).json({ error: activeProvider.name + " did not return a text answer. Please try rephrasing." });
+      return res.status(502).json({ error: "Groq did not return a text answer. Please try rephrasing." });
     }
 
     const sources = [];
@@ -177,9 +116,9 @@ app.post("/api/chat", async (req, res) => {
     res.json({
       reply,
       mode: "live",
-      provider: activeProvider.name,
-      model: activeProvider.model,
-      fallbackUsed: activeProvider.name === "OpenAI" && Boolean(GROQ_API_KEY),
+      provider: "Groq",
+      model: GROQ_MODEL,
+      fallbackUsed: false,
       sources: uniqueSources,
       searchQueries
     });
@@ -187,7 +126,7 @@ app.post("/api/chat", async (req, res) => {
     console.error("Chat provider orchestration error:", error.message);
     const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
     res.status(timedOut ? 504 : 502).json({
-      error: timedOut ? "The chat providers took too long to respond. Please try again." : "JARVIS could not connect to its chat providers. Please try again."
+      error: timedOut ? "Groq took too long to respond. Please try again." : "JARVIS could not connect to Groq. Please try again."
     });
   }
 });
@@ -196,63 +135,43 @@ app.post("/api/image", async (req, res) => {
   const prompt = typeof req.body.prompt === "string" ? req.body.prompt.trim() : "";
   if (!prompt) return res.status(400).json({ error: "Describe the image you want JARVIS to create." });
   if (prompt.length > 1200) return res.status(400).json({ error: "Please keep image prompts under 1,200 characters." });
-  if (!OPENAI_API_KEY) {
-    return res.status(503).json({ error: "OpenAI image generation is not configured yet. Add OPENAI_API_KEY in Render Environment settings. Ask a parent or guardian to manage the API account and billing." });
-  }
+  if (!GEMINI_API_KEY) return res.status(503).json({ error: "Gemini image generation is not configured. Add GEMINI_API_KEY in Render Environment settings. Ask a parent or guardian to manage the API account and billing." });
 
   try {
-    const apiResponse = await fetch("https://api.openai.com/v1/images/generations", {
+    const apiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_IMAGE_MODEL) + ":generateContent", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer " + OPENAI_API_KEY
-      },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
       signal: AbortSignal.timeout(150000),
       body: JSON.stringify({
-        model: OPENAI_IMAGE_MODEL,
-        prompt: "Create one polished image from this prompt. Keep it suitable for a general school exhibition audience. Prompt: " + prompt,
-        size: "1024x1024",
-        quality: "medium",
-        output_format: "jpeg",
-        n: 1
+        contents: [{ role: "user", parts: [{ text: "Create one polished image from this prompt. Keep it suitable for a general school exhibition audience. Prompt: " + prompt }] }],
+        generationConfig: {
+          responseModalities: ["IMAGE", "TEXT"],
+          imageConfig: { imageSize: "1K" },
+          thinkingConfig: { thinkingLevel: "MINIMAL" }
+        }
       })
     });
-
     const data = await apiResponse.json().catch(() => ({}));
     if (!apiResponse.ok) {
-      const detail = data.error?.message || "Unknown OpenAI image API error";
-      console.error("OpenAI image generation failed:", apiResponse.status, detail);
-      if (apiResponse.status === 401 || apiResponse.status === 403) {
-        return res.status(502).json({ error: "OpenAI rejected the API key or image-model access. Check OPENAI_API_KEY and project verification in OpenAI settings." });
-      }
-      if (apiResponse.status === 429) {
-        return res.status(429).json({ error: "OpenAI image generation has reached its rate or usage limit. Check the API project's usage and limits, then try again later." });
-      }
-      if (apiResponse.status === 400) {
-        return res.status(502).json({ error: "The OpenAI image model could not accept this request. Check OPENAI_IMAGE_MODEL and whether the API project has image-generation access." });
-      }
-      return res.status(502).json({ error: "OpenAI image generation is temporarily unavailable. Please try again shortly." });
+      console.error("Gemini image generation failed:", apiResponse.status, data.error?.message || "Unknown API error");
+      if (apiResponse.status === 401 || apiResponse.status === 403) return res.status(502).json({ error: "Gemini rejected the API key or permissions. Check GEMINI_API_KEY and model access." });
+      if (apiResponse.status === 429) return res.status(429).json({ error: "Gemini image generation has reached its rate or usage limit. Check the Gemini API quota and try again later." });
+      if (apiResponse.status === 400 || apiResponse.status === 404) return res.status(502).json({ error: "Gemini could not accept this image request. Check GEMINI_IMAGE_MODEL and make sure the selected model is enabled for your API key." });
+      return res.status(502).json({ error: "Gemini image generation is temporarily unavailable. Please try again shortly." });
     }
-
-    const imageBase64 = data.data && data.data[0] && data.data[0].b64_json;
-    if (typeof imageBase64 !== "string" || !imageBase64) {
-      return res.status(502).json({ error: "OpenAI returned no image. Please try a different prompt." });
+    const parts = (data.candidates || []).flatMap(candidate => candidate?.content && Array.isArray(candidate.content.parts) ? candidate.content.parts : []);
+    const imagePart = parts.find(part => part?.inlineData && typeof part.inlineData.data === "string");
+    const imageBase64 = imagePart?.inlineData?.data;
+    if (!imageBase64) {
+      console.error("Gemini returned no image. Finish reason:", data.candidates?.[0]?.finishReason || "not provided");
+      return res.status(502).json({ error: "Gemini returned no image. Try a simpler or different prompt." });
     }
-    if (imageBase64.length > 12000000) {
-      return res.status(502).json({ error: "The generated image was too large to display. Please try again." });
-    }
-
-    return res.json({
-      image: imageBase64,
-      mimeType: "image/jpeg",
-      model: OPENAI_IMAGE_MODEL
-    });
+    if (imageBase64.length > 12000000) return res.status(502).json({ error: "The generated image was too large to display. Please try again." });
+    return res.json({ image: imageBase64, mimeType: imagePart.inlineData.mimeType || "image/png", model: GEMINI_IMAGE_MODEL });
   } catch (error) {
-    console.error("OpenAI image connection error:", error.message);
+    console.error("Gemini image connection error:", error.message);
     const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
-    return res.status(timedOut ? 504 : 502).json({
-      error: timedOut ? "Image generation took too long. Please try again." : "JARVIS could not connect to OpenAI image generation. Please try again."
-    });
+    return res.status(timedOut ? 504 : 502).json({ error: timedOut ? "Image generation took too long. Please try again." : "JARVIS could not connect to Gemini image generation. Please try again." });
   }
 });
 
