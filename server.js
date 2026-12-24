@@ -16,6 +16,7 @@ app.get("/api/health", (_req, res) => {
     assistant: "JARVIS",
     mode: GEMINI_API_KEY ? "live" : "demo",
     aiConfigured: Boolean(GEMINI_API_KEY),
+    imageGenerationConfigured: Boolean(GEMINI_API_KEY),
     model: GEMINI_API_KEY ? GEMINI_MODEL : null,
     message: "JARVIS backend is running."
   });
@@ -121,6 +122,57 @@ app.post("/api/chat", async (req, res) => {
   } catch (error) {
     console.error("Gemini connection error:", error.message);
     res.status(502).json({ error: "JARVIS could not connect to the AI service. Please try again." });
+  }
+});
+
+
+
+// Generate images server-side so the Gemini API key never reaches the browser.
+app.post("/api/image", async (req, res) => {
+  const prompt = typeof req.body.prompt === "string" ? req.body.prompt.trim() : "";
+  if (!prompt) return res.status(400).json({ error: "Describe the image you want JARVIS to create." });
+  if (prompt.length > 1200) return res.status(400).json({ error: "Please keep image prompts under 1,200 characters." });
+  if (!GEMINI_API_KEY) {
+    return res.status(503).json({ error: "Image generation needs GEMINI_API_KEY in your Render environment settings." });
+  }
+
+  const imageModel = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image";
+  try {
+    const apiResponse = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(imageModel) + ":generateContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+        signal: AbortSignal.timeout(90000),
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: "Create one polished image from this prompt. Keep it suitable for a general school exhibition audience. Prompt: " + prompt }] }],
+          generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+        })
+      }
+    );
+    const data = await apiResponse.json().catch(() => ({}));
+    if (!apiResponse.ok) {
+      console.error("Gemini image request failed:", imageModel, apiResponse.status, data.error?.message || "Unknown API error");
+      if (apiResponse.status === 429) return res.status(429).json({ error: "Image generation has reached its usage limit. Please wait and try again." });
+      if ([400, 403, 404].includes(apiResponse.status)) return res.status(502).json({ error: "The image model could not accept this request. Check Gemini API access and the GEMINI_IMAGE_MODEL setting." });
+      return res.status(502).json({ error: "The image service is temporarily unavailable. Please try again shortly." });
+    }
+
+    const parts = (data.candidates || []).flatMap(candidate => candidate.content?.parts || []);
+    const imagePart = parts.find(part => part.inlineData && typeof part.inlineData.data === "string");
+    if (!imagePart) {
+      const note = parts.find(part => typeof part.text === "string")?.text;
+      return res.status(422).json({ error: note ? "JARVIS couldn't create that image. Try changing the prompt." : "The image model returned no image. Please try again." });
+    }
+    const mimeType = imagePart.inlineData.mimeType || "image/png";
+    if (!/^image\/(png|jpeg|webp)$/i.test(mimeType) || imagePart.inlineData.data.length > 12000000) {
+      return res.status(502).json({ error: "The generated image format or size was not supported." });
+    }
+    return res.json({ image: imagePart.inlineData.data, mimeType, model: imageModel });
+  } catch (error) {
+    console.error("Gemini image connection error:", error.message);
+    const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
+    return res.status(timedOut ? 504 : 502).json({ error: timedOut ? "Image generation took too long. Please try again." : "JARVIS couldn't connect to the image service. Please try again." });
   }
 });
 
