@@ -1316,6 +1316,28 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
 @media(max-width:900px){.workspace{height:auto;min-height:0;grid-template-columns:minmax(0,1fr);gap:14px}.stage{min-height:0}.orb-area{height:clamp(370px,60vw,520px)}.orb{width:clamp(250px,42vw,330px);height:clamp(250px,42vw,330px)}.chat-panel{height:560px;min-height:520px}}
 @media(max-width:520px){.workspace{padding-top:10px}.orb-area{height:370px;min-height:370px}.orb{width:245px;height:245px}.chat-panel{height:520px;min-height:480px}.mission-control>.mission-heading{padding:9px 12px}}
 
+
+/* FIX: keep the gesture dock in the stage's normal layout flow */
+.stage{overflow:visible!important;display:flex;flex-direction:column;justify-content:flex-start;min-height:650px;padding-bottom:18px}
+.stage-label{position:relative;top:auto;left:auto;align-self:flex-start;margin:25px 30px 0}
+.orb-area{flex:0 0 auto;margin-top:8px}
+.assistant-state{flex:0 0 auto;margin-top:2px;position:relative;z-index:1}
+.caption{flex:0 0 auto;position:relative;z-index:1;margin:10px auto 0}
+.stage-actions{flex:0 0 auto;position:relative;z-index:1;margin:12px 0 0}
+.control-dock{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;z-index:2;width:auto!important;max-width:calc(100% - 56px);align-self:stretch;margin:18px 28px 0!important;flex:0 0 auto}
+@media(max-width:850px){
+ .stage{min-height:0;padding:20px 0 18px}
+ .stage-label{margin:8px 20px 0}
+ .orb-area{height:300px;margin-top:8px}
+ .control-dock{max-width:calc(100% - 32px);margin:16px 16px 0!important}
+}
+@media(max-width:520px){
+ .stage{padding-bottom:16px}
+ .orb-area{height:255px}
+ .control-dock{max-width:calc(100% - 24px);margin:14px 12px 0!important}
+ .dock-content{align-items:flex-start;flex-direction:column}
+}
+
 </style>
 </head>
 <body>
