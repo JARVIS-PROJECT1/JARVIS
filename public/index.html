@@ -1509,9 +1509,8 @@ async function sendMessage(text){
   const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:conversation,searchWeb:true,researchMode,memory:loadMemory()})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Request failed");
   conversation.push({role:"model",text:data.reply});
-  const displayReply=data.fallbackUsed?data.reply+"\n\n— BACKUP AI: GROQ —":data.reply;
-  addMessage(displayReply,"bot",data.sources||[],data.searchQueries||[]);
-  setState(data.fallbackUsed?"GROQ BACKUP ACTIVE":"SYSTEM ONLINE");
+  addMessage(data.reply,"bot",data.sources||[],data.searchQueries||[]);
+  setState("SYSTEM ONLINE");
   speak(data.reply);
  }catch(error){
   if(conversation.length&&conversation[conversation.length-1].role==="user")conversation.pop();
