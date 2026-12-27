@@ -319,13 +319,7 @@ body{background:radial-gradient(ellipse at 18% 18%,rgba(36,92,173,.20),transpare
 <div class="modal-backdrop hidden" id="palette-modal"><div class="modal"><div class="modal-head"><h3>COMMAND PALETTE</h3><button class="icon-btn" id="close-palette" aria-label="Close command palette">×</button></div><input id="palette-input" class="palette-input" placeholder="Search commands..." aria-label="Search commands"><div class="palette-list" id="palette-list"></div></div></div>
 <canvas id="waveform" aria-hidden="true"></canvas>
 
-<!-- THREE.JS AND POSTPROCESSING CDN -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/examples/js/postprocessing/EffectComposer.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/examples/js/postprocessing/RenderPass.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/examples/js/shaders/CopyShader.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<!-- Three.js is loaded with runtime CDN fallback inside initReactor(). -->
 <!-- MEDIAPIPE HANDS CDN -->
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.4.1675469240/drawing_utils.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
@@ -408,8 +402,45 @@ void main(){
  col+=vec3(1.,.65,.3)*pow(max(0.,1.-length(vPos)*.9),5.)*.6;
  gl_FragColor=vec4(col,1.0);
 }`;
+let threeLoadPromise=null;
+function loadThreeRuntime(){
+ if(window.THREE&&window.THREE.WebGLRenderer)return Promise.resolve(window.THREE);
+ if(threeLoadPromise)return threeLoadPromise;
+ const sources=[
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
+  'https://unpkg.com/three@0.160.0/build/three.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js'
+ ];
+ threeLoadPromise=(async()=>{
+  let lastError;
+  for(const src of sources){
+   try{
+    await new Promise((resolve,reject)=>{
+     const script=document.createElement('script');script.src=src;script.async=true;script.crossOrigin='anonymous';
+     script.onload=()=>window.THREE&&window.THREE.WebGLRenderer?resolve():reject(new Error('Three.js loaded without WebGLRenderer'));
+     script.onerror=()=>reject(new Error('Could not load '+src));
+     document.head.appendChild(script);
+    });
+    return window.THREE;
+   }catch(error){lastError=error;console.warn('JARVIS 3D CDN failed:',src,error)}
+  }
+  throw lastError||new Error('All Three.js sources failed');
+ })();
+ return threeLoadPromise;
+}
+function showReactorFallback(message){
+ const stage=$('reactor-stage');stage.classList.add('reactor-fallback');
+ let note=stage.querySelector('.reactor-fallback-note');
+ if(!note){note=document.createElement('div');note.className='reactor-fallback-note';stage.appendChild(note)}
+ note.textContent=message||'HOLOGRAPHIC CORE · VISUAL FALLBACK ACTIVE';
+}
 function initReactor(){
- const canvas=$('reactor-canvas');if(!window.THREE){canvas.parentElement.innerHTML+='<div style="padding:30px;color:#ffb347">3D renderer unavailable — check your internet connection.</div>';return}
+ const canvas=$('reactor-canvas');
+ if(!window.THREE||!window.THREE.WebGLRenderer){
+  showReactorFallback('CONNECTING TO 3D RENDERER…');
+  loadThreeRuntime().then(()=>{try{initReactor();startRenderer();const note=$('reactor-stage').querySelector('.reactor-fallback-note');if(note)note.remove()}catch(error){console.error('JARVIS WebGL initialization failed:',error);showReactorFallback('3D GRAPHICS UNAVAILABLE · CHECK BROWSER WEBGL SETTINGS')}}).catch(error=>{console.error('JARVIS could not load Three.js:',error);showReactorFallback('3D ENGINE OFFLINE · CHECK INTERNET OR BROWSER WEBGL')});
+  return;
+ }
  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,0,8.2);
  renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:!isMobile()});renderer.setPixelRatio(Math.min(devicePixelRatio||1,isMobile()?1.35:1.8));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
  if(THREE.EffectComposer&&THREE.UnrealBloomPass){composer=new THREE.EffectComposer(renderer);composer.addPass(new THREE.RenderPass(scene,camera));const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(512,512),1.15,.55,.12);composer.addPass(bloom)}
@@ -758,7 +789,7 @@ window.addEventListener('beforeunload',()=>stopHands());
 
 function finishBoot(){
  const boot=$('boot');if(boot.classList.contains('done'))return;boot.classList.add('done');boot.style.opacity='0';setTimeout(()=>boot.remove(),750);
- $('app').classList.add('ready');if(!messages.length)addMessage('assistant','JARVIS online. Systems are ready. How may I assist?');refreshChat();try{initReactor();startRenderer()}catch(error){console.error('JARVIS reactor initialization failed:',error);$('reactor-stage').classList.add('reactor-fallback');const note=document.createElement('div');note.className='reactor-fallback-note';note.textContent='HOLOGRAPHIC CORE · VISUAL FALLBACK ACTIVE';$('reactor-stage').appendChild(note)}drawWave();
+ $('app').classList.add('ready');if(!messages.length)addMessage('assistant','JARVIS online. Systems are ready. How may I assist?');refreshChat();try{initReactor();startRenderer()}catch(error){console.error('JARVIS reactor initialization failed:',error);showReactorFallback('3D GRAPHICS UNAVAILABLE · CHECK BROWSER WEBGL SETTINGS')}drawWave();
  if(audioOn)startHum();updateMemoryCount();updateResearchButton();updateReactorTheme();if(audioOn)ignitionSound();
 }
 const bootLines=['POWER CORE: ONLINE','NEURAL LINK: ESTABLISHED','JARVIS ONLINE. SYSTEMS ARE READY.'];
