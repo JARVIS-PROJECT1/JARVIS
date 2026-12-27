@@ -417,20 +417,36 @@ function clearSession(){if(!confirm('Clear this conversation? Saved memory facts
    13. ASSISTANT API ADAPTER (MOCK FOR OFFLINE DEMO)
    ========================================================= */
 async function askAssistant(message,{research=false}={}){
- // Replace this mock with a fetch() call to your own backend when an API is available.
- // Keep API keys on a server; never put private provider keys in this public HTML file.
- await new Promise(resolve=>setTimeout(resolve,900+Math.random()*650));
- const lower=message.toLowerCase();
- let answer;
- if(/hello|hi jarvis|hey jarvis/.test(lower))answer='Hello. JARVIS neural interface is online. How can I assist?';
- else if(/who are you|what are you/.test(lower))answer='I am JARVIS — a browser-based AI assistant interface built for this exhibition.';
- else if(/time/.test(lower))answer='The current local time is '+new Date().toLocaleTimeString()+'.';
- else if(/date/.test(lower))answer='Today is '+new Date().toLocaleDateString()+'.';
- else if(/reactor|core/.test(lower))answer='The neural core is stable. Plasma containment and orbital systems are operating normally.';
- else if(/help/.test(lower))answer='Try asking about the reactor, system status, time, or use /help to view commands.';
- else answer='Command received. I can demonstrate the interface, memory, research-mode flow, voice output, and gesture controls. Connect a private assistant API endpoint in askAssistant() for live AI answers.';
- const sources=research?[{title:'MDN Web APIs',url:'https://developer.mozilla.org/en-US/docs/Web/API'},{title:'Three.js documentation',url:'https://threejs.org/docs/'},{title:'MediaPipe documentation',url:'https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker'}]:[];
- return {answer,sources};
+ // Handle short greetings locally so they never consume provider quota.
+ const normalized=message.toLowerCase().trim().replace(/[!?.,]+$/g,'').replace(/\\s+/g,' ');
+ const greetings=new Map([
+  ['yo','Hey! JARVIS is online. How can I help?'],
+  ['hi','Hello! JARVIS is online. How can I assist?'],
+  ['hello','Greetings. How may I assist you?'],
+  ['hey','Hey! What can I do for you?'],
+  ['good morning','Good morning! Systems are ready.'],
+  ['good afternoon','Good afternoon! How may I assist?'],
+  ['good evening','Good evening! JARVIS is ready.'],
+  ['hi jarvis','Hello! JARVIS is online. How can I assist?'],
+  ['hey jarvis','At your service. What do you need?']
+ ]);
+ if(greetings.has(normalized))return {answer:greetings.get(normalized),sources:[]};
+
+ // Use the private server endpoint; provider keys must remain in Render environment variables.
+ const response=await fetch('/api/chat',{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+   messages:[{role:'user',text:message}],
+   researchMode:research,
+   searchWeb:research,
+   memory:memories.map(item=>item.text).join('\\n')
+  })
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||'JARVIS API request failed ('+response.status+').');
+ if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('JARVIS received an empty AI response.');
+ return {answer:data.reply.trim(),sources:Array.isArray(data.sources)?data.sources:[]};
 }
 function addTyping(){const el=document.createElement('div');el.id='typing-indicator';el.className='typing';el.innerHTML='<i></i><i></i><i></i>';const log=$('chat-log');log.appendChild(el);log.scrollTop=log.scrollHeight}
 function removeTyping(){$('typing-indicator')?.remove()}
