@@ -1333,6 +1333,7 @@ async function runJarvisCommand(raw){
  };
  const sites=[
   {names:["youtube","you tube"],url:"https://www.youtube.com",label:"YouTube"},
+  {names:["crazy games","crazygames"],url:"https://www.crazygames.com",label:"CrazyGames"},
   {names:["google"],url:"https://www.google.com",label:"Google"},
   {names:["gmail"],url:"https://mail.google.com",label:"Gmail"},
   {names:["wikipedia","wiki"],url:"https://www.wikipedia.org",label:"Wikipedia"},
@@ -1349,7 +1350,7 @@ async function runJarvisCommand(raw){
  if(googleSearch)return openSite("https://www.google.com/search?q="+encodeURIComponent(googleSearch[1]),"Google results for "+googleSearch[1]);
  const openMatch=command.match(/^(?:jarvis )?(?:please )?(?:open|launch|go to|visit) (?:the )?(.+?)(?: in (?:my )?(?:chrome )?browser)?$/);
  if(openMatch){
-  const target=openMatch[1].replace(/^(?:website|site) /,"").trim();
+  const target=openMatch[1].replace(/^(?:website|site) /,"").replace(/\\s+(?:website|site)$/,"").trim();
   const found=sites.find(site=>site.names.includes(target));
   if(found)return openSite(found.url,found.label);
   if(/^(?:chrome|browser)$/.test(target))return "I'm already running inside your browser. I can open websites in new tabs, but a website cannot launch or control the Chrome desktop application directly.";
