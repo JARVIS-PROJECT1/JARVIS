@@ -191,10 +191,10 @@ body{background:#020202}
 #reactor-stage{height:clamp(390px,58vh,650px);max-height:none;min-height:340px}
 #chat-log{padding:18px 20px;gap:16px}
 .message{max-width:min(82%,680px);padding:13px 16px;font-size:14px;line-height:1.6}
-.diagnostics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.diagnostics{grid-template-columns:repeat(4,minmax(0,1fr))}
 #power-graph{height:18px}
 @media(max-width:900px){#reactor-panel,#chat-panel{min-height:auto}#reactor-stage{height:430px;max-height:none}#chat-panel{min-height:620px}#chat-log{max-height:440px}}
-@media(max-width:560px){#app{padding:8px}.workspace{gap:10px}.panel{border-radius:14px}#reactor-stage{height:340px;min-height:300px}.diagnostics{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 9px 10px}.diag{padding:8px 6px}.diag strong{font-size:11px}.message{max-width:94%;font-size:13px}.composer{padding:9px}.toolbar{padding:0 9px 10px}}
+@media(max-width:560px){#app{padding:8px}.workspace{gap:10px}.panel{border-radius:14px}#reactor-stage{height:340px;min-height:300px}.diagnostics{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:0 9px 10px}.diag{padding:8px 6px}.diag strong{font-size:11px}.message{max-width:94%;font-size:13px}.composer{padding:9px}.toolbar{padding:0 9px 10px}}
 
 </style>
 </head>
@@ -227,6 +227,7 @@ body{background:#020202}
       <div class="diagnostics">
         <div class="diag"><label>CORE STATUS</label><strong id="core-status">STABLE</strong></div>
         <div class="diag"><label>POWER OUTPUT</label><strong id="power-read">8.42 kW</strong><canvas id="power-graph"></canvas></div>
+        <div class="diag"><label>LATENCY</label><strong id="latency-read">-- ms</strong></div>
         <div class="diag"><label>RENDER FPS</label><strong id="fps-read">60</strong></div>
       </div>
       <div class="gesture-card">
