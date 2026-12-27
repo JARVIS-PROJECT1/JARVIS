@@ -679,21 +679,30 @@ function onHandResults(results){
  const ctx=overlay.getContext('2d');ctx.clearRect(0,0,w,h);
  if(window.drawConnectors&&window.HAND_CONNECTIONS){drawConnectors(ctx,lm,HAND_CONNECTIONS,{color:'#58e6ff',lineWidth:3});drawLandmarks(ctx,lm,{color:'#f5f8ff',lineWidth:1,radius:3})}
  const dist=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y);
- const pinch=dist(4,8),spread=dist(4,20);
- const tips=[8,12,16,20],pips=[6,10,14,18];
- const raised=tips.filter((tip,i)=>lm[tip].y<lm[pips[i]].y).length;
- const openPalm=raised>=4;
- const fist=raised<=1&&pinch>.09;
- const two=raised===2&&lm[8].y<lm[6].y&&lm[12].y<lm[10].y;
+ const pinch=dist(4,8),spread=dist(4,20),wrist=lm[0];
+ // Classify fingers by distance from the wrist, not screen Y. This also
+ // works when the hand is tilted or held sideways in front of the camera.
+ const fingers=[[8,6],[12,10],[16,14],[20,18]];
+ const extended=fingers.filter(([tip,pip])=>dist(tip,0)>dist(pip,0)*1.13).length;
+ const thumbOpen=dist(4,5)>.19;
+ const openPalm=extended>=4&&thumbOpen;
+ const fist=extended<=1&&pinch>.075;
+ const two=extended===2&&dist(8,0)>dist(6,0)*1.1&&dist(12,0)>dist(10,0)*1.1;
+ // Track palm position continuously so moving the hand rotates the reactor
+ // even while transitioning between gestures.
+ const x=lm[9].x,y=lm[9].y;
+ if(lastPalmX!==null){
+  manualRotation.y+=(lastPalmX-x)*2.8;
+  manualRotation.x+=(y-(window.lastPalmY??y))*2.2;
+ }
+ lastPalmX=x;window.lastPalmY=y;
  if(openPalm){
   handSpreadTarget=1;
-  const x=lm[9].x;if(lastPalmX!==null)manualRotation.y+=(lastPalmX-x)*2.3;lastPalmX=x;
   $('gesture-status').textContent='OPEN PALM · REACTOR DISASSEMBLING · MOVE HAND TO ROTATE';
  }else if(fist){
-  handSpreadTarget=0;lastPalmX=null;
+  handSpreadTarget=0;
   $('gesture-status').textContent='CLOSED FIST · CORE REASSEMBLING';
  }else{
-  lastPalmX=null;
   if(pinch<.055){zoom=Math.min(1.65,zoom+.008);$('gesture-status').textContent='PINCH · ZOOMING IN'}
   else if(spread>.2){zoom=Math.max(.72,zoom-.008);$('gesture-status').textContent='OPEN HAND · ZOOMING OUT'}
   else $('gesture-status').textContent='HAND TRACKED · TRY OPEN PALM OR FIST';
