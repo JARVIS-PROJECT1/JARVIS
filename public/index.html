@@ -578,6 +578,7 @@ footer{font-size:.58rem;letter-spacing:.24em;color:#62779d;padding:10px}
 @media(max-width:850px){.workspace{grid-template-columns:1fr}.stage{min-height:560px}.control-dock{margin-top:12px}}
 @media(max-width:520px){.welcome-reactor{width:100px;height:100px;margin-bottom:24px}.welcome h1{font-size:3rem;letter-spacing:.13em}.welcome-foot{margin-top:30px;font-size:.5rem}.get-started{padding:15px 24px}.stage{min-height:520px}.dock-content{align-items:flex-start;flex-direction:column}.control-dock{width:100%}}
 
+.hand-control-icon{width:47px;min-width:47px;height:47px;display:grid;place-items:center;border:1px solid #397ba0;border-radius:13px;background:#0a2034;color:#9af5ff;font-size:1.2rem;filter:drop-shadow(0 0 7px #168dff44);transition:transform .2s ease,background .2s ease,box-shadow .2s ease,border-color .2s ease}.hand-control-icon:hover{transform:scale(1.09);background:#123b5b;box-shadow:0 0 20px #168dff55}.hand-control-icon.active{border-color:#67ffd1;background:#103b3a;color:#caffef;box-shadow:0 0 17px #35e7b544}.hand-control-icon:disabled{opacity:.55;cursor:wait}@media(max-width:560px){.hand-control-icon{width:42px;min-width:42px;height:43px}}
 </style>
 </head>
 <style>
@@ -1260,7 +1261,7 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
 <div class="assistant-state" id="assistant-state">SYSTEM STANDBY</div>
 <div class="caption" id="caption" aria-live="polite">JARVIS is standing by. Your command is awaited.</div>
 <div class="stage-actions"><button class="pill" id="voice-toggle" type="button" aria-pressed="true">AUDIO OUTPUT · ON</button></div>
-<details class="control-dock"><summary><span class="dock-icon">✧</span><span><strong>HOLOGRAPHIC MOTION CONTROL</strong><small>Gesture recognition interface</small></span><span class="dock-chevron">⌄</span></summary><div class="dock-content"><div class="dock-copy"><span class="dock-live"></span><span id="hand-status">CAMERA STANDBY</span></div><button class="pill" id="hand-toggle" type="button" aria-pressed="false">ACTIVATE GESTURE CONTROL</button></div></details>
+<span id="hand-status" class="hidden">CAMERA STANDBY</span>
 <video id="hand-camera" autoplay playsinline muted class="hidden" aria-hidden="true"></video>
 <select class="hidden" id="voice-select" aria-label="JARVIS voice"><option>Default voice</option></select>
 </div>
@@ -1268,7 +1269,7 @@ footer{font-size:.62rem;letter-spacing:.24em;color:#55738d;padding:14px 0 2px}
 <div class="chat-head"><strong>COMMAND CHANNEL</strong><span id="mode-label">ENCRYPTED SESSION</span></div>
 <div id="messages" aria-live="polite"><div class="bubble bot">JARVIS online. Systems are ready. How may I assist?</div></div>
 <div class="typing hidden" id="typing">JARVIS is processing your request…</div>
-<form class="composer" id="chat-form"><input id="message-input" autocomplete="off" maxlength="1000" placeholder="Enter a command for JARVIS…" aria-label="Message JARVIS"><button class="send" id="send-button" type="submit">SEND ↗</button><button class="mic" id="mic-button" type="button" title="Speak your message" aria-label="Speak your message">◉</button></form>
+<form class="composer" id="chat-form"><button class="hand-control-icon" id="hand-toggle" type="button" aria-pressed="false" title="Enable hand control" aria-label="Enable hand control">✋</button><input id="message-input" autocomplete="off" maxlength="1000" placeholder="Enter a command for JARVIS…" aria-label="Message JARVIS"><button class="send" id="send-button" type="submit">SEND ↗</button><button class="mic" id="mic-button" type="button" title="Speak your message" aria-label="Speak your message">◉</button></form>
 <div class="chat-tools"><button class="small-btn" id="clear-button">↺ CLEAR SESSION</button><button class="small-btn" id="web-search-toggle" type="button" aria-pressed="false">⌕ WEB SEARCH: OFF</button></div>
 </div>
 </section>
@@ -1368,7 +1369,7 @@ async function stopHandControl(){
   handEnabled=false;cancelAnimationFrame(handLoop);
   if(handStream)handStream.getTracks().forEach(track=>track.stop());
   handStream=null;handVideo.srcObject=null;handBusy=false;
-  handToggle.classList.remove("active");handToggle.setAttribute("aria-pressed","false");handToggle.textContent="ENABLE HAND CONTROL";document.getElementById("hand-status").textContent="CAMERA STANDBY";
+  handToggle.classList.remove("active");handToggle.setAttribute("aria-pressed","false");handToggle.textContent="✋";handToggle.title="Enable hand control";handToggle.setAttribute("aria-label","Enable hand control");document.getElementById("hand-status").textContent="CAMERA STANDBY";
   resetHandPose();setState("SYSTEM ONLINE");
 }
 async function runHandFrames(){
@@ -1378,13 +1379,13 @@ async function runHandFrames(){
 }
 handToggle.addEventListener("click",async()=>{
   if(handEnabled){await stopHandControl();return}
-  handToggle.disabled=true;handToggle.textContent="LOADING CAMERA…";
+  handToggle.disabled=true;handToggle.textContent="…";handToggle.title="Starting hand control";
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Camera access needs a secure HTTPS connection and a supported browser.");
     const tracker=await loadHandTracker();
     handStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},audio:false});
     handVideo.srcObject=handStream;await handVideo.play();handEnabled=true;
-    handToggle.classList.add("active");handToggle.setAttribute("aria-pressed","true");handToggle.textContent="DISABLE HAND CONTROL";document.getElementById("hand-status").textContent="CAMERA LIVE — TRACKING YOUR GESTURE";
+    handToggle.classList.add("active");handToggle.setAttribute("aria-pressed","true");handToggle.textContent="✋";handToggle.title="Disable hand control";handToggle.setAttribute("aria-label","Disable hand control");document.getElementById("hand-status").textContent="CAMERA LIVE — TRACKING YOUR GESTURE";
     setState("CAMERA ACTIVE — SHOW YOUR HAND");caption.textContent="Show an open palm to expand the reactor, make a fist to compress it, and move or rotate your hand to control the hologram.";
     runHandFrames();
   }catch(error){
