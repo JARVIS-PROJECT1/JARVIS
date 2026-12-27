@@ -1323,11 +1323,51 @@ document.getElementById("voice-toggle").addEventListener("click",event=>{voiceEn
 document.getElementById("clear-button").addEventListener("click",()=>{messages.replaceChildren();conversation.length=0;caption.textContent="Conversation cleared. I'm ready.";addMessage("Chat cleared. JARVIS is ready for a new task.","bot")});
 document.getElementById("web-search-toggle").addEventListener("click",event=>{webSearchEnabled=!webSearchEnabled;event.currentTarget.textContent="WEB SEARCH: "+(webSearchEnabled?"ON":"OFF");event.currentTarget.setAttribute("aria-pressed",String(webSearchEnabled));event.currentTarget.style.color=webSearchEnabled?"#8df5ff":"#82b8d0";});
 function introduceToJudges(){const intro="Good morning, respected judges. I am JARVIS, your personal AI assistant. I am designed to make human-computer interaction more natural through voice and text conversations. I can understand questions, generate helpful responses, and search the web for up-to-date information when web search is enabled. My interface uses a live animated core to show when I am listening and speaking. I run through a cloud-connected system, so the work is not dependent on your computer doing all the AI processing. Thank you for your time. I am JARVIS, and I am ready for your questions.";addMessage("Jarvis — introduction for the judges","user");addMessage(intro,"bot");speak(intro);setState("PRESENTING TO THE JUDGES");}
-async function sendMessage(text){const clean=text.trim();if(!clean)return;addMessage(clean,"user");input.value="";sendButton.disabled=true;typing.classList.remove("hidden");setState(webSearchEnabled?"SEARCHING THE WEB":"PROCESSING REQUEST");orb.classList.add("listening");try{conversation.push({role:"user",text:clean});const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:conversation,searchWeb:webSearchEnabled})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Request failed");conversation.push({role:"model",text:data.reply});addMessage(data.reply,"bot",data.sources||[],data.searchQueries||[]);speak(data.reply)}catch(error){if(conversation.length&&conversation[conversation.length-1].role==="user")conversation.pop();caption.textContent=error.message||"I couldn't reach the server.";addMessage(error.message||"I couldn't reach the server. Please try again.","bot");setState("CONNECTION ISSUE")}finally{typing.classList.add("hidden");orb.classList.remove("listening");sendButton.disabled=false;input.focus()}}
+async function runJarvisCommand(raw){
+ const command=raw.toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+ const has=(...terms)=>terms.some(term=>command.includes(term));
+ if(/^(hey )?jarvis$/.test(command)){introduceToJudges();return "Here is my introduction."}
+ if(has("turn on hand control","enable hand control","start hand control","activate hand control","open hand control")){
+  if(handEnabled)return "Hand control is already on. Show an open palm to expand the reactor or make a fist to bring it back.";
+  try{await startHandControl();return handEnabled?"Hand control is now on. Show your hand to control the reactor.":"I couldn't turn on hand control. Check camera permission."}catch(error){return "I couldn't turn on hand control: "+(error.message||"check camera permission.")}}
+ if(has("turn off hand control","disable hand control","stop hand control","deactivate hand control","close hand control")){
+  if(!handEnabled)return "Hand control is already off.";
+  await stopHandControl();return "Hand control is now off.";
+ }
+ if(has("turn on voice input","enable voice input","start voice input","activate voice input","hands free voice")){
+  if(!recognition)return "Voice input is not supported in this browser.";
+  continuousVoiceInput=true;beginVoiceInput();return "Voice input is on. You can keep speaking commands; say turn off voice input to stop.";
+ }
+ if(has("turn off voice input","disable voice input","stop voice input","deactivate voice input")){
+  continuousVoiceInput=false;if(recognition&&listening)recognition.stop();return "Voice input is now off.";
+ }
+ if(has("turn on voice output","enable voice output","speak replies","turn on speaking")){
+  voiceEnabled=true;const toggle=document.getElementById("voice-toggle");if(toggle){toggle.textContent="AUDIO: ON";toggle.setAttribute("aria-pressed","true")}return "Voice replies are on.";
+ }
+ if(has("turn off voice output","disable voice output","mute replies","stop speaking")){
+  voiceEnabled=false;if("speechSynthesis"in window)window.speechSynthesis.cancel();orb.classList.remove("speaking");const toggle=document.getElementById("voice-toggle");if(toggle){toggle.textContent="AUDIO: OFF";toggle.setAttribute("aria-pressed","false")}return "Voice replies are off. Text replies will continue.";
+ }
+ if(has("turn on web search","enable web search","start web search")){
+  webSearchEnabled=true;const toggle=document.getElementById("web-search-toggle");if(toggle){toggle.textContent="WEB SEARCH: ON";toggle.setAttribute("aria-pressed","true");toggle.style.color="#8df5ff"}return "Web search is on. I'll include current web results when available.";
+ }
+ if(has("turn off web search","disable web search","stop web search")){
+  webSearchEnabled=false;const toggle=document.getElementById("web-search-toggle");if(toggle){toggle.textContent="WEB SEARCH: OFF";toggle.setAttribute("aria-pressed","false");toggle.style.color="#82b8d0"}return "Web search is off.";
+ }
+ if(has("clear chat","clear conversation","delete chat history","start a new chat")){
+  messages.replaceChildren();conversation.length=0;return "Conversation cleared. JARVIS is ready for a new task.";
+ }
+ if(has("introduce yourself","introduce jarvis","introduction for judges","present yourself")){
+  introduceToJudges();return "Here's my introduction.";
+ }
+ return null;
+}
+async function sendMessage(text){const clean=text.trim();if(!clean)return;addMessage(clean,"user");input.value="";const handled=await runJarvisCommand(clean);if(handled){addMessage(handled,"bot");speak(handled);return}sendButton.disabled=true;typing.classList.remove("hidden");setState(webSearchEnabled?"SEARCHING THE WEB":"PROCESSING REQUEST");orb.classList.add("listening");try{conversation.push({role:"user",text:clean});const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:conversation,searchWeb:webSearchEnabled})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Request failed");conversation.push({role:"model",text:data.reply});addMessage(data.reply,"bot",data.sources||[],data.searchQueries||[]);speak(data.reply)}catch(error){if(conversation.length&&conversation[conversation.length-1].role==="user")conversation.pop();caption.textContent=error.message||"I couldn't reach the server.";addMessage(error.message||"I couldn't reach the server. Please try again.","bot");setState("CONNECTION ISSUE")}finally{typing.classList.add("hidden");orb.classList.remove("listening");sendButton.disabled=false;input.focus()}}
 form.addEventListener("submit",event=>{event.preventDefault();sendMessage(input.value)});
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 const micButton=document.getElementById("mic-button");
-if(SpeechRecognition){recognition=new SpeechRecognition();recognition.lang="en-IN";recognition.interimResults=false;recognition.maxAlternatives=1;recognition.onstart=()=>{listening=true;orb.classList.add("listening");setState("LISTENING…");caption.textContent="I'm listening. Go ahead."};recognition.onend=()=>{listening=false;orb.classList.remove("listening");if(assistantState.textContent==="LISTENING…")setState("VOICE MODE READY")};recognition.onresult=event=>{const transcript=event.results[0][0].transcript.trim();if(/^(hey\s+)?jarvis[.!?\s]*$/i.test(transcript)){introduceToJudges();return}input.value=transcript;sendMessage(input.value)};recognition.onerror=()=>{caption.textContent="I couldn't hear that clearly. Please try again or type your message.";setState("VOICE INPUT UNAVAILABLE")};const beginListening=()=>{if(!recognition||listening)return;try{recognition.start()}catch(_e){}};micButton.addEventListener("click",beginListening)}else{micButton.disabled=true;micButton.title="Voice input is not supported in this browser";caption.textContent="Voice input is not supported in this browser. Text chat is still available."}
+let continuousVoiceInput=false;
+function beginVoiceInput(){if(!recognition||listening)return;try{recognition.start()}catch(_e){}}
+if(SpeechRecognition){recognition=new SpeechRecognition();recognition.lang="en-IN";recognition.interimResults=false;recognition.maxAlternatives=1;recognition.continuous=true;recognition.onstart=()=>{listening=true;orb.classList.add("listening");setState(continuousVoiceInput?"VOICE INPUT ACTIVE — SAY A COMMAND":"LISTENING…");caption.textContent="I'm listening. Go ahead."};recognition.onend=()=>{listening=false;orb.classList.remove("listening");if(continuousVoiceInput){setTimeout(()=>{if(continuousVoiceInput)beginVoiceInput()},350)}else if(assistantState.textContent==="LISTENING…")setState("VOICE MODE READY")};recognition.onresult=event=>{const transcript=event.results[event.results.length-1][0].transcript.trim();if(/^(hey\s+)?jarvis[.!?\s]*$/i.test(transcript)){introduceToJudges();return}input.value=transcript;sendMessage(transcript)};recognition.onerror=event=>{if(event.error==="not-allowed"||event.error==="service-not-allowed")continuousVoiceInput=false;caption.textContent="I couldn't hear that clearly. Check microphone permission and try again.";setState("VOICE INPUT UNAVAILABLE")};micButton.addEventListener("click",beginVoiceInput)}else{micButton.disabled=true;micButton.title="Voice input is not supported in this browser";caption.textContent="Voice input is not supported in this browser. Text chat is still available."}
 
 /* JARVIS HAND CONTROL — camera frames are processed locally in this browser */
 const handToggle=document.getElementById("hand-toggle");
@@ -1408,8 +1448,8 @@ async function runHandFrames(){
   if(handVideo.readyState>=2&&!handBusy){handBusy=true;try{await handTracker.send({image:handVideo})}catch(error){console.warn("Hand tracking frame failed",error)}finally{handBusy=false}}
   if(handEnabled)handLoop=requestAnimationFrame(runHandFrames);
 }
-handToggle.addEventListener("click",async()=>{
-  if(handEnabled){await stopHandControl();return}
+async function startHandControl(){
+  if(handEnabled)return;
   handToggle.disabled=true;handToggle.textContent="…";handToggle.title="Starting hand control";
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Camera access needs a secure HTTPS connection and a supported browser.");
@@ -1423,7 +1463,8 @@ handToggle.addEventListener("click",async()=>{
     await stopHandControl();caption.textContent=error.name==="NotAllowedError"?"Camera permission was blocked. Allow camera access in your browser settings, then try again.":(error.message||"Could not start hand control.");
     setState("CAMERA UNAVAILABLE");addMessage("Hand control: "+caption.textContent,"bot");
   }finally{handToggle.disabled=false}
-});
+}
+handToggle.addEventListener("click",async()=>{if(handEnabled)await stopHandControl();else await startHandControl()});
 window.addEventListener("pagehide",()=>{if(handStream)handStream.getTracks().forEach(track=>track.stop())});
 
 
