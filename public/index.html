@@ -1323,13 +1323,22 @@ document.getElementById("voice-toggle").addEventListener("click",event=>{voiceEn
 document.getElementById("clear-button").addEventListener("click",()=>{messages.replaceChildren();conversation.length=0;caption.textContent="Conversation cleared. I'm ready.";addMessage("Chat cleared. JARVIS is ready for a new task.","bot")});
 document.getElementById("web-search-toggle").addEventListener("click",event=>{webSearchEnabled=!webSearchEnabled;event.currentTarget.textContent="WEB SEARCH: "+(webSearchEnabled?"ON":"OFF");event.currentTarget.setAttribute("aria-pressed",String(webSearchEnabled));event.currentTarget.style.color=webSearchEnabled?"#8df5ff":"#82b8d0";});
 function introduceToJudges(){const intro="Good morning, respected judges. I am JARVIS, your personal AI assistant. I am designed to make human-computer interaction more natural through voice and text conversations. I can understand questions, generate helpful responses, and search the web for up-to-date information when web search is enabled. My interface uses a live animated core to show when I am listening and speaking. I run through a cloud-connected system, so the work is not dependent on your computer doing all the AI processing. Thank you for your time. I am JARVIS, and I am ready for your questions.";addMessage("Jarvis — introduction for the judges","user");addMessage(intro,"bot");speak(intro);setState("PRESENTING TO THE JUDGES");}
+let lastSiteLaunch={key:"",time:0};
 async function runJarvisCommand(raw){
  const command=raw.toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
  const has=(...terms)=>terms.some(term=>command.includes(term));
  const openSite=(url,label)=>{
-  const tab=window.open(url,"_blank","noopener,noreferrer");
-  if(!tab){window.location.assign(url);return "Your browser blocked a new tab, so I'm opening "+label+" in this tab."}
-  return "Opening "+label+" in a new browser tab.";
+  const now=Date.now(),key=url.toLowerCase();
+  // Speech recognition can occasionally emit the same final phrase twice.
+  // Ignore duplicate launches briefly so one spoken command creates one tab.
+  if(lastSiteLaunch.key===key&&now-lastSiteLaunch.time<4500)return label+" is already opening in another tab.";
+  lastSiteLaunch={key,time:now};
+  const tab=window.open(url,"_blank");
+  if(!tab){
+   return "Your browser blocked the new tab. Allow pop-ups for this JARVIS website, then say “open "+label+"” again. JARVIS will stay open.";
+  }
+  try{tab.opener=null}catch(_e){}
+  return "Opening "+label+" in one new tab. JARVIS will stay open here.";
  };
  const sites=[
   {names:["youtube","you tube"],url:"https://www.youtube.com",label:"YouTube"},
@@ -1397,7 +1406,7 @@ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition
 const micButton=document.getElementById("mic-button");
 let continuousVoiceInput=false;
 function beginVoiceInput(){if(!recognition||listening)return;try{recognition.start()}catch(_e){}}
-if(SpeechRecognition){recognition=new SpeechRecognition();recognition.lang="en-IN";recognition.interimResults=false;recognition.maxAlternatives=1;recognition.continuous=true;recognition.onstart=()=>{listening=true;orb.classList.add("listening");setState(continuousVoiceInput?"VOICE INPUT ACTIVE — SAY A COMMAND":"LISTENING…");caption.textContent="I'm listening. Go ahead."};recognition.onend=()=>{listening=false;orb.classList.remove("listening");if(continuousVoiceInput){setTimeout(()=>{if(continuousVoiceInput)beginVoiceInput()},350)}else if(assistantState.textContent==="LISTENING…")setState("VOICE MODE READY")};recognition.onresult=event=>{const transcript=event.results[event.results.length-1][0].transcript.trim();if(/^(hey\s+)?jarvis[.!?\s]*$/i.test(transcript)){introduceToJudges();return}input.value=transcript;sendMessage(transcript)};recognition.onerror=event=>{if(event.error==="not-allowed"||event.error==="service-not-allowed")continuousVoiceInput=false;caption.textContent="I couldn't hear that clearly. Check microphone permission and try again.";setState("VOICE INPUT UNAVAILABLE")};micButton.addEventListener("click",beginVoiceInput)}else{micButton.disabled=true;micButton.title="Voice input is not supported in this browser";caption.textContent="Voice input is not supported in this browser. Text chat is still available."}
+if(SpeechRecognition){recognition=new SpeechRecognition();recognition.lang="en-IN";recognition.interimResults=false;recognition.maxAlternatives=1;recognition.continuous=true;recognition.onstart=()=>{listening=true;orb.classList.add("listening");setState(continuousVoiceInput?"VOICE INPUT ACTIVE — SAY A COMMAND":"LISTENING…");caption.textContent="I'm listening. Go ahead."};recognition.onend=()=>{listening=false;orb.classList.remove("listening");if(continuousVoiceInput){setTimeout(()=>{if(continuousVoiceInput)beginVoiceInput()},350)}else if(assistantState.textContent==="LISTENING…")setState("VOICE MODE READY")};recognition.onresult=event=>{for(let i=event.resultIndex;i<event.results.length;i++){const result=event.results[i];if(!result.isFinal)continue;const transcript=result[0].transcript.trim();if(!transcript)continue;if(/^(hey\s+)?jarvis[.!?\s]*$/i.test(transcript)){introduceToJudges();continue}input.value=transcript;sendMessage(transcript)}};recognition.onerror=event=>{if(event.error==="not-allowed"||event.error==="service-not-allowed")continuousVoiceInput=false;caption.textContent="I couldn't hear that clearly. Check microphone permission and try again.";setState("VOICE INPUT UNAVAILABLE")};micButton.addEventListener("click",beginVoiceInput)}else{micButton.disabled=true;micButton.title="Voice input is not supported in this browser";caption.textContent="Voice input is not supported in this browser. Text chat is still available."}
 
 /* JARVIS HAND CONTROL — camera frames are processed locally in this browser */
 const handToggle=document.getElementById("hand-toggle");
