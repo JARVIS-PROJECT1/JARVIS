@@ -234,6 +234,14 @@ body{background:radial-gradient(ellipse at 18% 18%,rgba(36,92,173,.20),transpare
 @media(max-width:560px){#app{padding:9px}.workspace{gap:12px}.panel{border-radius:15px}#reactor-stage{height:350px;min-height:320px}.diagnostics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 10px 10px}.diag{padding:9px}.message{max-width:94%;font-size:13px}.composer{padding:9px}.toolbar{padding:0 9px 10px}.panel-head{padding:14px}.brand-sub{font-size:8px}.status-mini{display:none}}
 @media(prefers-reduced-motion:reduce){#reactor-stage:before,#reactor-stage:after{animation:none}}
 
+
+/* Hand-control usability and camera preview */
+#gesture-body.open{display:flex;min-height:112px;position:relative;align-items:center}
+#camera-preview{display:block;width:180px;max-width:42%;min-height:105px;object-fit:cover;background:#050b1d;border:1px solid rgba(88,230,255,.55);border-radius:10px}
+#hand-overlay{z-index:3;max-height:135px}
+#gesture-status{white-space:pre-line;line-height:1.7;flex:1;padding:8px;color:#b9d5f4}
+#hand-btn.active{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 16px rgba(88,230,255,.16)}
+@media(max-width:560px){#gesture-body.open{align-items:flex-start;flex-direction:column}#camera-preview{width:100%;max-width:100%;height:180px}#gesture-status{width:100%;font-size:9px}}
 </style>
 </head>
 <body>
@@ -319,9 +327,8 @@ body{background:radial-gradient(ellipse at 18% 18%,rgba(36,92,173,.20),transpare
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/examples/js/shaders/LuminosityHighPassShader.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <!-- MEDIAPIPE HANDS CDN -->
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.4.1675469240/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
 
 <script>
 /* =========================================================
@@ -339,7 +346,7 @@ store.set('messages',messages);
 let research=store.get('research',false), audioOn=store.get('audioOn',true), handOn=false;
 let listening=false, speaking=false, thinking=false, amplitude=0, targetAmplitude=0;
 let speechRate=1,speechPitch=1, soundOn=true, soundCtx=null, humOsc=null, humGain=null;
-let mediaStream=null, mpCamera=null, hands=null, lastFrame=0, fps=60, lowFpsCount=0;
+let mediaStream=null, mpCamera=null, hands=null, handFrameId=0, handSending=false, handSpread=0, handSpreadTarget=0, lastHandSeen=0, lastFrame=0, fps=60, lowFpsCount=0;
 let currentTheme=store.get('theme','ember');
 let settings=store.get('settings',{intensity:1,glow:1,rate:1,pitch:1,sound:true,reduce:false,contrast:false});
 let manualRotation={x:0,y:0},zoom=1;
@@ -436,6 +443,8 @@ function initReactor(){
  const pgeo=new THREE.BufferGeometry();pgeo.setAttribute('position',new THREE.BufferAttribute(particleData,3));particles=new THREE.Points(pgeo,new THREE.PointsMaterial({color:0xff9a38,size:.018,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));reactorGroup.add(particles);particles.userData.velocities=velocities;
  // Thinking scan line.
  scanLine=new THREE.Mesh(new THREE.PlaneGeometry(2.25,.012),new THREE.MeshBasicMaterial({color:0xff3212,transparent:true,opacity:0}));scanLine.position.z=1.15;reactorGroup.add(scanLine);
+ // Cache each reactor component's rest pose for smooth gesture-driven disassembly.
+ reactorGroup.children.forEach(obj=>{obj.userData.handHomePosition=obj.position.clone();obj.userData.handHomeScale=obj.scale.clone()});
  resizeRenderer();window.addEventListener('resize',resizeRenderer);
 }
 function isMobile(){return matchMedia('(max-width:900px)').matches||/Android|iPhone|iPad/i.test(navigator.userAgent)}
@@ -449,12 +458,17 @@ function renderLoop(now){
  amplitude+=(targetAmplitude-amplitude)*Math.min(1,dt*9);
  const pulse=amplitude*settings.intensity;
  if(plasma){const u=plasma.material.uniforms;u.uTime.value=elapsed;u.uPulse.value=pulse;u.uThinking.value=thinking?1:0;
+   handSpread+=(handSpreadTarget-handSpread)*Math.min(1,dt*4.2);
    const breathe=1+Math.sin(elapsed*Math.PI/2)*.018;
    const listeningScale=listening?.94:1;
    reactorGroup.scale.setScalar(breathe*listeningScale*zoom);
+   // Spread every outer component away from the nucleus, then smoothly reassemble.
+   const fragmentDistance=1+handSpread*.92;
+   reactorGroup.children.forEach(obj=>{const home=obj.userData.handHomePosition;if(home)obj.position.copy(home).multiplyScalar(fragmentDistance)});
+   plasma.scale.setScalar(1-handSpread*.16);
    reactorGroup.rotation.y=elapsed*.12+manualRotation.y;reactorGroup.rotation.x=Math.sin(elapsed*.16)*.06+manualRotation.x;
    plasma.rotation.y=elapsed*.08+pulse*.08;plasma.rotation.z=elapsed*.04;
-   core.material.emissiveIntensity=.28+pulse*.9+(listening?.25:0);core.scale.setScalar(1+pulse*.035);
+   core.material.emissiveIntensity=.28+pulse*.9+(listening?.25:0);core.scale.setScalar((1+pulse*.035)*(1-handSpread*.12));
    const nucleus=reactorGroup.getObjectByName('jarvis-energy-nucleus');if(nucleus){nucleus.rotation.x=elapsed*.42;nucleus.rotation.y=elapsed*.63;nucleus.scale.setScalar(1+Math.sin(elapsed*2.1)*.09+pulse*.12)}
    const halo=reactorGroup.children.find(o=>o.geometry&&o.geometry.type==='SphereGeometry'&&o.material&&o.material.wireframe&&o.material.opacity===.12);if(halo)halo.rotation.y=-elapsed*.22;
    coreLight.intensity=(3.5+pulse*8+(listening?1:0))*settings.intensity;
@@ -599,40 +613,92 @@ function stopListening(){if(recognition&&listening){try{recognition.stop()}catch
    15. MEDIAPIPE HAND CONTROL — CAMERA + GESTURE MAPPING
    ========================================================= */
 async function enableHands(){
- if(!navigator.mediaDevices?.getUserMedia){gestureError('Camera API unavailable in this browser.');return}
- if(!window.Hands||!window.Camera){gestureError('Hand tracking library did not load. Check your internet connection.');return}
+ const video=$('camera-preview'),body=$('gesture-body');
+ body.classList.add('open');$('gesture-chevron').textContent='⌃';
+ $('gesture-status').textContent='REQUESTING CAMERA ACCESS…';
+ if(!window.isSecureContext){gestureError('Camera requires HTTPS. Open the secure Render website, not a local file.');return}
+ if(!navigator.mediaDevices?.getUserMedia){gestureError('Camera API unavailable. Use the HTTPS site in Chrome.');return}
+ if(!window.Hands){gestureError('Hand tracking model did not load. Check your internet connection, then refresh.');return}
  try{
-  mediaStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});
-  const video=$('camera-preview');video.srcObject=mediaStream;await video.play();
-  hands=new Hands({locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
-  hands.setOptions({maxNumHands:1,modelComplexity:0,minDetectionConfidence:.65,minTrackingConfidence:.6});
+  stopHands();
+  $('gesture-status').textContent='WAITING FOR CAMERA PERMISSION…';
+  mediaStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}});
+  video.srcObject=mediaStream;
+  await new Promise((resolve,reject)=>{
+   if(video.readyState>=1){resolve();return}
+   const timer=setTimeout(()=>reject(new Error('Camera video did not initialize.')),10000);
+   video.onloadedmetadata=()=>{clearTimeout(timer);resolve()};
+   video.onerror=()=>{clearTimeout(timer);reject(new Error('Camera video could not load.'))};
+  });
+  await video.play();
+  hands=new Hands({locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`});
+  hands.setOptions({maxNumHands:1,modelComplexity:1,minDetectionConfidence:.65,minTrackingConfidence:.6});
   hands.onResults(onHandResults);
-  mpCamera=new Camera(video,{onFrame:async()=>{if(hands)await hands.send({image:video})},width:640,height:480});
-  mpCamera.start();handOn=true;$('hand-btn').textContent='HAND CONTROL: ON';$('hand-btn').classList.add('active');$('gesture-status').textContent='CAMERA LINK ACTIVE\nOpen palm: rotate · Pinch: zoom\nFist: mute · Two fingers: listening';
- }catch(e){gestureError(e.name==='NotAllowedError'?'Camera permission denied. Allow camera access, then switch HAND CONTROL on again.':'Camera could not start: '+e.message)}
+  handOn=true;handSending=false;lastPalmX=null;lastHandSeen=0;handSpreadTarget=0;
+  $('hand-btn').textContent='HAND CONTROL: ON';$('hand-btn').classList.add('active');
+  $('gesture-status').textContent='CAMERA CONNECTED · SHOW ONE HAND\nOpen palm: split reactor + rotate · Fist: reassemble\nPinch: zoom · Two fingers: voice toggle';
+  handFrameId=requestAnimationFrame(handFrameLoop);
+ }catch(e){
+  const msg=e.name==='NotAllowedError'?'Camera permission blocked. Allow camera access for this site, then try again.':e.name==='NotFoundError'?'No camera was found on this device.':e.name==='NotReadableError'?'Camera is busy in another app. Close the other app and retry.':'Camera could not start: '+(e.message||e.name);
+  gestureError(msg);
+ }
 }
-function gestureError(msg){handOn=false;$('hand-btn').textContent='HAND CONTROL: OFF';$('hand-btn').classList.remove('active');$('gesture-status').textContent=msg;stopHands()}
-function stopHands(){if(mpCamera){try{mpCamera.stop()}catch{}mpCamera=null}if(mediaStream){mediaStream.getTracks().forEach(t=>t.stop());mediaStream=null}hands=null;handOn=false;$('hand-btn').textContent='HAND CONTROL: OFF';$('hand-btn').classList.remove('active')}
+async function handFrameLoop(){
+ if(!handOn||!hands)return;
+ if($('camera-preview').readyState>=2&&!handSending){
+  handSending=true;
+  try{await hands.send({image:$('camera-preview')})}
+  catch(e){console.warn('JARVIS hand tracking frame failed:',e);if(handOn)$('gesture-status').textContent='TRACKING ERROR · TRY RESTARTING HAND CONTROL'}
+  finally{handSending=false;if(handOn)handFrameId=requestAnimationFrame(handFrameLoop)}
+ }else if(handOn){handFrameId=requestAnimationFrame(handFrameLoop)}
+}
+function gestureError(msg){
+ $('gesture-status').textContent=msg;stopHands();
+}
+function stopHands(){
+ handOn=false;handSpreadTarget=0;lastPalmX=null;
+ if(handFrameId){cancelAnimationFrame(handFrameId);handFrameId=0}
+ if(mpCamera){try{mpCamera.stop()}catch{}mpCamera=null}
+ if(mediaStream){mediaStream.getTracks().forEach(t=>t.stop());mediaStream=null}
+ if(hands){try{hands.close()}catch{}hands=null}
+ const video=$('camera-preview');if(video){video.pause();video.srcObject=null}
+ handSending=false;$('hand-btn').textContent='HAND CONTROL: OFF';$('hand-btn').classList.remove('active');
+}
 let lastGesture='',gestureCooldown=0,lastPalmX=null;
 function onHandResults(results){
- if(!results.multiHandLandmarks?.length){$('gesture-status').textContent='HAND NOT DETECTED\nMove your hand into the camera frame.';return}
- const lm=results.multiHandLandmarks[0],now=Date.now();
+ const lm=results.multiHandLandmarks?.[0],now=Date.now();
+ if(!lm){
+  if(now-lastHandSeen>900){$('gesture-status').textContent='HAND NOT DETECTED\nKeep your hand visible in the camera frame.';handSpreadTarget=0;lastPalmX=null}
+  return;
+ }
+ lastHandSeen=now;
  const video=$('camera-preview'),w=video.videoWidth||320,h=video.videoHeight||240;
- // Paint the landmark overlay into a dedicated canvas layered over the preview.
- let overlay=$('hand-overlay');if(!overlay){overlay=document.createElement('canvas');overlay.id='hand-overlay';overlay.style.cssText='position:absolute;left:12px;top:12px;width:150px;max-width:40%;pointer-events:none;transform:scaleX(-1);border-radius:8px';$('gesture-body').style.position='relative';$('gesture-body').appendChild(overlay)}
- overlay.width=w;overlay.height=h;const ctx=overlay.getContext('2d');ctx.clearRect(0,0,w,h);
- if(window.drawConnectors&&window.HAND_CONNECTIONS){drawConnectors(ctx,lm,HAND_CONNECTIONS,{color:'#ff8a26',lineWidth:3});drawLandmarks(ctx,lm,{color:'#fff0d5',lineWidth:1,radius:3})}
+ let overlay=$('hand-overlay');
+ if(!overlay){overlay=document.createElement('canvas');overlay.id='hand-overlay';overlay.style.cssText='position:absolute;left:12px;top:12px;width:150px;max-width:40%;pointer-events:none;transform:scaleX(-1);border-radius:8px';$('gesture-body').style.position='relative';$('gesture-body').appendChild(overlay)}
+ if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}
+ const ctx=overlay.getContext('2d');ctx.clearRect(0,0,w,h);
+ if(window.drawConnectors&&window.HAND_CONNECTIONS){drawConnectors(ctx,lm,HAND_CONNECTIONS,{color:'#58e6ff',lineWidth:3});drawLandmarks(ctx,lm,{color:'#f5f8ff',lineWidth:1,radius:3})}
  const dist=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y);
  const pinch=dist(4,8),spread=dist(4,20);
- const tips=[8,12,16,20],bases=[6,10,14,18];const raised=tips.filter((t,i)=>lm[t].y<lm[bases[i]].y).length;
- const fist=raised===0, two=raised===2&&lm[8].y<lm[6].y&&lm[12].y<lm[10].y;
- if(pinch<.055)zoom=Math.min(1.65,zoom+.012);else if(spread>.2)zoom=Math.max(.72,zoom-.012);
- if(raised>=3){const x=lm[9].x;if(lastPalmX!==null)manualRotation.y+=(lastPalmX-x)*2.3;lastPalmX=x;$('gesture-status').textContent='OPEN PALM · REACTOR ROTATION'}
- else{lastPalmX=null}
- if(fist){if(speechSynthesis)speechSynthesis.cancel();speaking=false;setEnvelope(0);$('gesture-status').textContent='CLOSED FIST · SPEECH MUTED'}
- if(two&&now-gestureCooldown>1400){gestureCooldown=now;if(!listening)startListening();else stopListening();$('gesture-status').textContent='TWO FINGERS · LISTENING TOGGLED'}
- if(pinch<.055)$('gesture-status').textContent='PINCH · ZOOM IN';
- else if(spread>.2)$('gesture-status').textContent='SPREAD · ZOOM OUT';
+ const tips=[8,12,16,20],pips=[6,10,14,18];
+ const raised=tips.filter((tip,i)=>lm[tip].y<lm[pips[i]].y).length;
+ const openPalm=raised>=4;
+ const fist=raised<=1&&pinch>.09;
+ const two=raised===2&&lm[8].y<lm[6].y&&lm[12].y<lm[10].y;
+ if(openPalm){
+  handSpreadTarget=1;
+  const x=lm[9].x;if(lastPalmX!==null)manualRotation.y+=(lastPalmX-x)*2.3;lastPalmX=x;
+  $('gesture-status').textContent='OPEN PALM · REACTOR DISASSEMBLING · MOVE HAND TO ROTATE';
+ }else if(fist){
+  handSpreadTarget=0;lastPalmX=null;
+  $('gesture-status').textContent='CLOSED FIST · CORE REASSEMBLING';
+ }else{
+  lastPalmX=null;
+  if(pinch<.055){zoom=Math.min(1.65,zoom+.008);$('gesture-status').textContent='PINCH · ZOOMING IN'}
+  else if(spread>.2){zoom=Math.max(.72,zoom-.008);$('gesture-status').textContent='OPEN HAND · ZOOMING OUT'}
+  else $('gesture-status').textContent='HAND TRACKED · TRY OPEN PALM OR FIST';
+ }
+ if(two&&now-gestureCooldown>1400){gestureCooldown=now;if(!listening)startListening();else stopListening();$('gesture-status').textContent='TWO FINGERS · VOICE INPUT TOGGLED'}
 }
 
 /* =========================================================
@@ -664,7 +730,7 @@ $('mic-btn').addEventListener('mousedown',startListening);$('mic-btn').addEventL
 $('mic-btn').addEventListener('touchstart',e=>{e.preventDefault();startListening()},{passive:false});$('mic-btn').addEventListener('touchend',stopListening);
 $('clear-btn').onclick=clearSession;$('research-btn').onclick=()=>{research=!research;store.set('research',research);updateResearchButton()};
 $('memory-btn').onclick=openMemory;$('close-memory').onclick=()=>$('memory-modal').classList.add('hidden');
-$('hand-btn').onclick=()=>handOn?stopHands():enableHands();
+$('hand-btn').onclick=()=>{if(handOn){stopHands();$('gesture-status').textContent='HAND CONTROL STOPPED'}else enableHands()};
 $('gesture-expand').onclick=()=>{$('gesture-body').classList.toggle('open');$('gesture-chevron').textContent=$('gesture-body').classList.contains('open')?'⌃':'⌄'};
 $('collapse-btn').onclick=()=>$('reactor-panel').classList.add('collapsed');$('collapsed-reactor').onclick=()=>$('reactor-panel').classList.remove('collapsed');
 $('audio-toggle').onclick=()=>{audioOn=!audioOn;$('audio-toggle').textContent='AUDIO OUTPUT · '+(audioOn?'ON':'OFF');store.set('audioOn',audioOn);if(!audioOn&&speechSynthesis)speechSynthesis.cancel();if(audioOn)startHum();else stopHum()};
