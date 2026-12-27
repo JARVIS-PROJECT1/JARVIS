@@ -151,6 +151,51 @@ body.high-contrast{--text:#fff;--muted:#f0cdb7;--border:rgba(255,160,80,.9)}
    ========================================================= */
 @media(max-width:900px){#app{padding:12px}.workspace{grid-template-columns:1fr}.panel{min-height:auto!important}#reactor-stage{height:390px;max-height:52vh}#chat-panel{min-height:620px}#chat-log{max-height:430px}.diagnostics{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:480px){.panel-head{padding:14px}.diagnostics{grid-template-columns:repeat(2,1fr)}#reactor-stage{height:320px;min-height:280px}.message{max-width:94%}.status-mini{display:none}.toolbar .memory{margin-left:0}.composer{gap:6px;padding:10px}#send-btn{padding:0 12px}}
+
+/* JARVIS UI refinement: black surfaces, orange-only accents, clean responsive geometry. */
+:root{--bg:#030303;--panel:#050505;--panel2:#050505;--border:rgba(255,112,0,.72);--text:#ff8a1c;--muted:#a66a32;--shadow:rgba(255,106,0,.12)}
+html,body{background:#020202;color:#ff8a1c}
+body{background:#020202}
+.panel{background:#030303;border:1px solid rgba(255,112,0,.58);box-shadow:0 0 0 1px rgba(255,112,0,.035),inset 0 0 0 1px rgba(255,112,0,.025)}
+.panel:before{display:none}
+#reactor-stage{background:#020202}
+#reactor-canvas{background:transparent}
+.side-label{background:#030303;border-color:rgba(255,112,0,.38);color:#ff922e}
+.side-label.core{background:#030303;box-shadow:none}
+.hud-readouts{color:#c47a35}
+.hud-readouts span{color:#ff9a35}
+.diag,.gesture-card{background:#030303;border-color:rgba(255,112,0,.45)}
+.diag label,.gesture-copy small,#gesture-status{color:#a66a32}
+.diag strong,.gesture-copy strong{color:#ff922e}
+.pill,.chip,.control-btn,.icon-btn,.small-btn,.toolbar button{background:#030303;color:#ff922e;border-color:rgba(255,112,0,.6)}
+#chat-panel{background:#020202}
+#chat-log{background:#020202;min-height:0;max-height:none;flex:1;overscroll-behavior:contain}
+.message{color:#ff922e;background:transparent!important;box-shadow:none;}
+.message.assistant,.message.user{background:transparent!important;border:1px solid rgba(255,112,0,.62);color:#ff922e}
+.message .who{color:#ffad4d}
+.message time{color:#a66a32}
+.typing,.scan-card,.sources-card{background:#030303;border-color:rgba(255,112,0,.55);color:#ff922e}
+.sources-card a{color:#ffad4d}
+#suggestions{background:#020202}
+.chip{background:transparent;color:#ff922e}
+.composer{background:#020202;border-top:1px solid rgba(255,112,0,.48)}
+#command-input{background:#020202;border-color:rgba(255,112,0,.7);color:#ff922e}
+#command-input::placeholder{color:#8b633e}
+#send-btn{background:#030303;color:#ff922e;border:1px solid rgba(255,112,0,.8);box-shadow:none}
+#mic-btn{background:#030303;color:#ff922e}
+.toolbar{background:#020202}
+.toolbar button.active{color:#ffb45f;border-color:#ff8a1c}
+.drawer,.modal{background:#030303;border-color:rgba(255,112,0,.7)}
+.palette-input,.palette-list button{background:#020202;color:#ff922e;border-color:rgba(255,112,0,.55)}
+#reactor-panel,#chat-panel{min-height:clamp(620px,calc(100vh - 130px),900px)}
+#reactor-stage{height:clamp(390px,58vh,650px);max-height:none;min-height:340px}
+#chat-log{padding:18px 20px;gap:16px}
+.message{max-width:min(82%,680px);padding:13px 16px;font-size:14px;line-height:1.6}
+.diagnostics{grid-template-columns:repeat(3,minmax(0,1fr))}
+#power-graph{height:18px}
+@media(max-width:900px){#reactor-panel,#chat-panel{min-height:auto}#reactor-stage{height:430px;max-height:none}#chat-panel{min-height:620px}#chat-log{max-height:440px}}
+@media(max-width:560px){#app{padding:8px}.workspace{gap:10px}.panel{border-radius:14px}#reactor-stage{height:340px;min-height:300px}.diagnostics{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 9px 10px}.diag{padding:8px 6px}.diag strong{font-size:11px}.message{max-width:94%;font-size:13px}.composer{padding:9px}.toolbar{padding:0 9px 10px}}
+
 </style>
 </head>
 <body>
@@ -180,10 +225,9 @@ body.high-contrast{--text:#fff;--muted:#f0cdb7;--border:rgba(255,160,80,.9)}
       </div>
       <div class="reactor-controls"><span class="pill"><span class="dot"></span>SYSTEM ONLINE</span><button class="control-btn" id="audio-toggle" aria-label="Toggle audio output">AUDIO OUTPUT · ON</button></div>
       <div class="diagnostics">
-        <div class="diag"><label>CORE TEMP</label><strong id="temp-read">4,280 K</strong></div>
+        <div class="diag"><label>CORE STATUS</label><strong id="core-status">STABLE</strong></div>
         <div class="diag"><label>POWER OUTPUT</label><strong id="power-read">8.42 kW</strong><canvas id="power-graph"></canvas></div>
-        <div class="diag"><label>LATENCY</label><strong id="latency-read">24 ms</strong></div>
-        <div class="diag"><label>FPS</label><strong id="fps-read">60</strong></div>
+        <div class="diag"><label>RENDER FPS</label><strong id="fps-read">60</strong></div>
       </div>
       <div class="gesture-card">
         <button class="gesture-toggle" id="gesture-expand" aria-label="Expand holographic motion control"><span class="hand-icon">✋</span><span class="gesture-copy"><strong>HOLOGRAPHIC MOTION CONTROL</strong><small>Gesture recognition interface</small></span><span id="gesture-chevron">⌄</span></button>
@@ -251,7 +295,8 @@ const store = {
   get(key,fallback){try{const v=localStorage.getItem('jarvis_'+key);return v===null?fallback:JSON.parse(v)}catch{return fallback}},
   set(key,value){try{localStorage.setItem('jarvis_'+key,JSON.stringify(value))}catch(e){console.warn('Storage unavailable',e)}}
 };
-let messages=store.get('messages',[]).slice(-50), memories=store.get('memories',[]).slice(0,20);
+let messages=store.get('messages',[]).filter(m=>!(m&&m.role==='assistant'&&typeof m.text==='string'&&m.text.startsWith('Command received. I can demonstrate the interface'))).slice(-50), memories=store.get('memories',[]).slice(0,20);
+store.set('messages',messages);
 let research=store.get('research',false), audioOn=store.get('audioOn',true), handOn=false;
 let listening=false, speaking=false, thinking=false, amplitude=0, targetAmplitude=0;
 let speechRate=1,speechPitch=1, soundOn=true, soundCtx=null, humOsc=null, humGain=null;
@@ -331,6 +376,10 @@ function initReactor(){
  reactorGroup.add(plasma);
  core=new THREE.Mesh(new THREE.SphereGeometry(1.04,64,64),new THREE.MeshPhysicalMaterial({color:0xff6a00,metalness:.05,roughness:.12,transmission:.28,thickness:1.2,clearcoat:1,clearcoatRoughness:.08,emissive:0xff2a00,emissiveIntensity:.38,transparent:true,opacity:.28}));
  reactorGroup.add(core);
+ // Bright, distinct central energy nucleus so the reactor reads as a true core.
+ const nucleus=new THREE.Mesh(new THREE.IcosahedronGeometry(.24,3),new THREE.MeshPhysicalMaterial({color:0xffb347,emissive:0xff5a08,emissiveIntensity:2.1,metalness:.12,roughness:.16,clearcoat:1}));
+ nucleus.name='jarvis-energy-nucleus';reactorGroup.add(nucleus);
+ const nucleusHalo=new THREE.Mesh(new THREE.SphereGeometry(.34,32,32),new THREE.MeshBasicMaterial({color:0xff7a18,transparent:true,opacity:.12,wireframe:true}));reactorGroup.add(nucleusHalo);
  // Fresnel-like luminous inner wire shell.
  const rim=new THREE.Mesh(new THREE.SphereGeometry(1.16,48,48),new THREE.MeshBasicMaterial({color:0xff8a24,wireframe:true,transparent:true,opacity:.1}));reactorGroup.add(rim);
  // Crystal fins: four angular beveled octahedral shards.
@@ -367,6 +416,8 @@ function renderLoop(now){
    reactorGroup.rotation.y=elapsed*.12+manualRotation.y;reactorGroup.rotation.x=Math.sin(elapsed*.16)*.06+manualRotation.x;
    plasma.rotation.y=elapsed*.08+pulse*.08;plasma.rotation.z=elapsed*.04;
    core.material.emissiveIntensity=.28+pulse*.9+(listening?.25:0);core.scale.setScalar(1+pulse*.035);
+   const nucleus=reactorGroup.getObjectByName('jarvis-energy-nucleus');if(nucleus){nucleus.rotation.x=elapsed*.42;nucleus.rotation.y=elapsed*.63;nucleus.scale.setScalar(1+Math.sin(elapsed*2.1)*.09+pulse*.12)}
+   const halo=reactorGroup.children.find(o=>o.geometry&&o.geometry.type==='SphereGeometry'&&o.material&&o.material.wireframe&&o.material.opacity===.12);if(halo)halo.rotation.y=-elapsed*.22;
    coreLight.intensity=(3.5+pulse*8+(listening?1:0))*settings.intensity;
    crystals.forEach((c,i)=>{c.rotation.y=elapsed*.16*(i%2?1:-1);c.rotation.x=Math.sin(elapsed*.2+i)*.13;c.material.emissiveIntensity=.22+pulse*.7});
    rings.forEach((r,i)=>{r.ring.rotation.z=r.tilt.z+elapsed*(thinking?.35:.055)*(i%2?1:-1);const a=elapsed*(.5+i*.17)+r.phase;const x=Math.cos(a)*(1.75+i*.27),y=Math.sin(a)*(.8+i*.24);r.node.position.set(x,y,0);r.node.rotation.z=elapsed});
@@ -381,7 +432,7 @@ function renderLoop(now){
  fps=fps*.92+(1/dt)*.08;$('fps-read').textContent=Math.round(fps);
  if(fps<30)lowFpsCount++;else lowFpsCount=0;
  if(lowFpsCount>100&&particles&&particles.geometry.attributes.position.count>650){const old=particles.geometry.attributes.position.array;const smaller=old.slice(0,650*3);particles.geometry.setAttribute('position',new THREE.BufferAttribute(smaller,3));particles.userData.velocities=particles.userData.velocities.slice(0,650*3);lowFpsCount=0}
- $('hud-plasma').textContent=(98.4+pulse*1.5).toFixed(1);$('temp-read').textContent=Math.round(4280+pulse*220).toLocaleString()+' K';$('power-read').textContent=(8.42+pulse*2.1).toFixed(2)+' kW';$('latency-read').textContent=(18+Math.round(Math.random()*14))+' ms';
+ $('hud-plasma').textContent=(98.4+pulse*1.5).toFixed(1);$('power-read').textContent=(8.42+pulse*2.1).toFixed(2)+' kW';
 }
 function startRenderer(){if(renderer){renderActive=true;lastFrame=performance.now();requestAnimationFrame(renderLoop)}}
 function pauseRenderer(){renderActive=false}
@@ -477,7 +528,7 @@ async function sendMessage(raw){
   $('scan-indicator')?.remove();removeTyping();thinking=false;
   addMessage('assistant',result.answer,{sources:result.sources});
   speak(result.answer);
- }catch(e){$('scan-indicator')?.remove();removeTyping();thinking=false;errorFlash();addMessage('assistant','I encountered a temporary processing error. Please try again.')}
+ }catch(e){$('scan-indicator')?.remove();removeTyping();thinking=false;setEnvelope(0);errorFlash();addMessage('assistant',e&&e.message?'Connection issue: '+e.message:'I encountered a temporary processing error. Please try again.')}
 }
 function handleCommand(command){
  const p=command.trim().split(/\s+/),cmd=p[0].toLowerCase(),arg=(p[1]||'').toLowerCase();
