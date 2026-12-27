@@ -1326,6 +1326,35 @@ function introduceToJudges(){const intro="Good morning, respected judges. I am J
 async function runJarvisCommand(raw){
  const command=raw.toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
  const has=(...terms)=>terms.some(term=>command.includes(term));
+ const openSite=(url,label)=>{
+  const tab=window.open(url,"_blank","noopener,noreferrer");
+  if(!tab){window.location.assign(url);return "Your browser blocked a new tab, so I'm opening "+label+" in this tab."}
+  return "Opening "+label+" in a new browser tab.";
+ };
+ const sites=[
+  {names:["youtube","you tube"],url:"https://www.youtube.com",label:"YouTube"},
+  {names:["google"],url:"https://www.google.com",label:"Google"},
+  {names:["gmail"],url:"https://mail.google.com",label:"Gmail"},
+  {names:["wikipedia","wiki"],url:"https://www.wikipedia.org",label:"Wikipedia"},
+  {names:["github"],url:"https://github.com",label:"GitHub"},
+  {names:["chatgpt"],url:"https://chatgpt.com",label:"ChatGPT"},
+  {names:["google drive","drive"],url:"https://drive.google.com",label:"Google Drive"},
+  {names:["google classroom","classroom"],url:"https://classroom.google.com",label:"Google Classroom"}
+ ];
+ if(has("what time is it","tell me the time","current time"))return "The time is "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+".";
+ if(has("what is todays date","whats the date","tell me the date","current date"))return "Today is "+new Date().toLocaleDateString([],{weekday:"long",year:"numeric",month:"long",day:"numeric"})+".";
+ const ytSearch=raw.match(/(?:search|find) (?:for )?(.+?) on youtube/i);
+ if(ytSearch)return openSite("https://www.youtube.com/results?search_query="+encodeURIComponent(ytSearch[1]),"YouTube search for "+ytSearch[1]);
+ const googleSearch=raw.match(/(?:google search|search google for|search the web for) (.+)/i);
+ if(googleSearch)return openSite("https://www.google.com/search?q="+encodeURIComponent(googleSearch[1]),"Google results for "+googleSearch[1]);
+ const openMatch=command.match(/^(?:jarvis )?(?:please )?(?:open|launch|go to|visit) (?:the )?(.+?)(?: in (?:my )?(?:chrome )?browser)?$/);
+ if(openMatch){
+  const target=openMatch[1].replace(/^(?:website|site) /,"").trim();
+  const found=sites.find(site=>site.names.includes(target));
+  if(found)return openSite(found.url,found.label);
+  if(/^(?:chrome|browser)$/.test(target))return "I'm already running inside your browser. I can open websites in new tabs, but a website cannot launch or control the Chrome desktop application directly.";
+  if(/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:\/.*)?$/i.test(target))return openSite("https://"+target,target);
+ }
  if(/^(hey )?jarvis$/.test(command)){introduceToJudges();return "Here is my introduction."}
  if(has("turn on hand control","enable hand control","start hand control","activate hand control","open hand control")){
   if(handEnabled)return "Hand control is already on. Show an open palm to expand the reactor or make a fist to bring it back.";
