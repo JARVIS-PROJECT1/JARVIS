@@ -68,8 +68,8 @@ def approve(action, args):
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_): pass
-    def headers(self, status=200):
-        origin = self.headers_in.get("Origin", "") if hasattr(self, "headers_in") else self.headers.get("Origin", "")
+    def send_headers(self, status=200):
+        origin = self.headers.get("Origin", "")
         self.send_response(status)
         if origin.startswith("https://") or origin.startswith("http://localhost") or origin.startswith("http://127.0.0.1"):
             self.send_header("Access-Control-Allow-Origin", origin)
@@ -81,8 +81,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
     def reply(self, status, data):
-        self.headers(status); self.wfile.write(json.dumps(data).encode())
-    def do_OPTIONS(self): self.headers(204)
+        self.send_headers(status); self.wfile.write(json.dumps(data).encode())
+    def do_OPTIONS(self): self.send_headers(204)
     def do_GET(self):
         if self.path != "/health": return self.reply(404, {"error":"Not found"})
         self.reply(200, {"status":"online","paired":bool(SESSION_TOKEN)})
@@ -91,14 +91,15 @@ class Handler(BaseHTTPRequestHandler):
         if self.client_address[0] not in ("127.0.0.1", "::1"):
             return self.reply(403, {"error":"Loopback requests only."})
         try:
-            size = int(self.headers_in.get("Content-Length", "0")) if hasattr(self, "headers_in") else int(self.headers.get("Content-Length", "0"))
+            size = int(self.headers.get("Content-Length", "0"))
             if size < 1 or size > 8192: return self.reply(400, {"error":"Invalid request size."})
             body = json.loads(self.rfile.read(size).decode())
         except Exception: return self.reply(400, {"error":"Invalid JSON request."})
         if self.path == "/pair":
-            if not secrets.compare_digest(str(body.get("code","")), PAIR_CODE):
+            if not PAIR_CODE or not secrets.compare_digest(str(body.get("code","")), PAIR_CODE):
                 return self.reply(403, {"error":"Pairing code did not match."})
             SESSION_TOKEN = secrets.token_urlsafe(32)
+            PAIR_CODE = None
             return self.reply(200, {"token":SESSION_TOKEN,"message":"Paired."})
         if self.path == "/execute":
             auth = self.headers.get("Authorization", "")
