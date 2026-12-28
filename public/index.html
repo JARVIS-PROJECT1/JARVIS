@@ -1325,6 +1325,8 @@ document.getElementById("web-search-toggle").addEventListener("click",event=>{we
 function introduceToJudges(){const intro="Good morning, respected judges. I am JARVIS, your personal AI assistant. I am designed to make human-computer interaction more natural through voice and text conversations. I can understand questions, generate helpful responses, and search the web for up-to-date information when web search is enabled. My interface uses a live animated core to show when I am listening and speaking. I run through a cloud-connected system, so the work is not dependent on your computer doing all the AI processing. Thank you for your time. I am JARVIS, and I am ready for your questions.";addMessage("Jarvis — introduction for the judges","user");addMessage(intro,"bot");speak(intro);setState("PRESENTING TO THE JUDGES");}
 let lastSiteLaunch={key:"",time:0};
 async function runJarvisCommand(raw){
+ const desktopAction=window.JarvisDesktopControl?await window.JarvisDesktopControl.handle(raw):null;
+ if(desktopAction)return desktopAction;
  const command=raw.toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
  const has=(...terms)=>terms.some(term=>command.includes(term));
  const openSite=(url,label)=>{
@@ -1520,4 +1522,5 @@ if(reactorAssembly&&!reactorAssembly.querySelector(".core-fragment")){
 
 fetch("/api/health").then(r=>r.json()).then(data=>{document.getElementById("system-status").textContent=data.status==="online"?"SYSTEM ONLINE":"SYSTEM CHECK"}).catch(()=>{document.getElementById("system-status").textContent="CONNECTION CHECK"});
 </script>
+<script src="/desktop-control.js"></script>
 </html>
