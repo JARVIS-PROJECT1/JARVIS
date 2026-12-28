@@ -24,10 +24,10 @@
     catch(e){if(/Pair JARVIS/.test(e.message)){sessionStorage.removeItem(KEY);connected=false;update();}return e.message;}
   }
   function parse(raw){
-    const s=raw.toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9.+ -]/g," ").replace(/\\s+/g," ").trim();
+    const s=raw.toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9.+ -]/g," ").replace(/\s+/g," ").trim();
     const m=s.match(/^(?:hey )?(?:jarvis[, ]+)?(?:please )?(?:open|launch|start|run) (?:my )?(?:the )?(.+?)(?: in (?:my )?(?:chrome |edge )?browser)?$/);
     if(m){
-      let target=m[1].replace(/\\s+(?:app|application|program|desktop app|website|site)$/,"").trim();
+      let target=m[1].replace(/\s+(?:app|application|program|desktop app|website|site)$/,"").trim();
       const aliases={
         "calc":"calculator","windows calculator":"calculator","ms paint":"paint",
         "file explorer":"explorer","windows explorer":"explorer","files":"explorer",
