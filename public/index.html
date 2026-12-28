@@ -1343,15 +1343,35 @@ async function runJarvisCommand(raw){
   return "Opening "+label+" in one new tab. JARVIS will stay open here.";
  };
  const sites=[
-  {names:["youtube","you tube"],url:"https://www.youtube.com",label:"YouTube"},
-  {names:["crazy games","crazygames"],url:"https://www.crazygames.com",label:"CrazyGames"},
-  {names:["google"],url:"https://www.google.com",label:"Google"},
-  {names:["gmail"],url:"https://mail.google.com",label:"Gmail"},
+  {names:["youtube","you tube","yt"],url:"https://www.youtube.com",label:"YouTube"},
+  {names:["google","google search"],url:"https://www.google.com",label:"Google"},
+  {names:["gmail","google mail"],url:"https://mail.google.com",label:"Gmail"},
   {names:["wikipedia","wiki"],url:"https://www.wikipedia.org",label:"Wikipedia"},
   {names:["github"],url:"https://github.com",label:"GitHub"},
-  {names:["chatgpt"],url:"https://chatgpt.com",label:"ChatGPT"},
+  {names:["chatgpt","chat gpt"],url:"https://chatgpt.com",label:"ChatGPT"},
   {names:["google drive","drive"],url:"https://drive.google.com",label:"Google Drive"},
-  {names:["google classroom","classroom"],url:"https://classroom.google.com",label:"Google Classroom"}
+  {names:["google classroom","classroom"],url:"https://classroom.google.com",label:"Google Classroom"},
+  {names:["whatsapp web","whatsapp"],url:"https://web.whatsapp.com",label:"WhatsApp Web"},
+  {names:["facebook","fb"],url:"https://www.facebook.com",label:"Facebook"},
+  {names:["instagram","insta"],url:"https://www.instagram.com",label:"Instagram"},
+  {names:["x","twitter"],url:"https://x.com",label:"X"},
+  {names:["reddit"],url:"https://www.reddit.com",label:"Reddit"},
+  {names:["discord web","discord"],url:"https://discord.com/app",label:"Discord"},
+  {names:["netflix"],url:"https://www.netflix.com",label:"Netflix"},
+  {names:["amazon"],url:"https://www.amazon.com",label:"Amazon"},
+  {names:["prime video","amazon prime"],url:"https://www.primevideo.com",label:"Prime Video"},
+  {names:["spotify web","spotify"],url:"https://open.spotify.com",label:"Spotify"},
+  {names:["microsoft teams","teams"],url:"https://teams.microsoft.com",label:"Microsoft Teams"},
+  {names:["outlook","outlook mail"],url:"https://outlook.office.com",label:"Outlook"},
+  {names:["microsoft 365","office"],url:"https://www.office.com",label:"Microsoft 365"},
+  {names:["one drive","onedrive"],url:"https://onedrive.live.com",label:"OneDrive"},
+  {names:["canva"],url:"https://www.canva.com",label:"Canva"},
+  {names:[" roblox","roblox"],url:"https://www.roblox.com",label:"Roblox"},
+  {names:["crazy games","crazygames"],url:"https://www.crazygames.com",label:"CrazyGames"},
+  {names:["twitch"],url:"https://www.twitch.tv",label:"Twitch"},
+  {names:["pinterest"],url:"https://www.pinterest.com",label:"Pinterest"},
+  {names:["linkedin"],url:"https://www.linkedin.com",label:"LinkedIn"},
+  {names:["schoology"],url:"https://www.schoology.com",label:"Schoology"}
  ];
  if(has("what time is it","tell me the time","current time"))return "The time is "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+".";
  if(has("what is todays date","whats the date","tell me the date","current date"))return "Today is "+new Date().toLocaleDateString([],{weekday:"long",year:"numeric",month:"long",day:"numeric"})+".";
@@ -1361,7 +1381,7 @@ async function runJarvisCommand(raw){
  if(googleSearch)return openSite("https://www.google.com/search?q="+encodeURIComponent(googleSearch[1]),"Google results for "+googleSearch[1]);
  const openMatch=command.match(/^(?:jarvis )?(?:please )?(?:open|launch|go to|visit) (?:the )?(.+?)(?: in (?:my )?(?:chrome )?browser)?$/);
  if(openMatch){
-  const target=openMatch[1].replace(/^(?:website|site) /,"").replace(/\\s+(?:website|site)$/,"").trim();
+  const target=openMatch[1].replace(/^(?:my |the )/,"").replace(/^(?:website|site) /,"").replace(/\\s+(?:app|application|website|site)$/,"").trim();
   const found=sites.find(site=>site.names.includes(target));
   if(found)return openSite(found.url,found.label);
   if(/^(?:chrome|browser)$/.test(target))return "I'm already running inside your browser. I can open websites in new tabs, but a website cannot launch or control the Chrome desktop application directly.";
