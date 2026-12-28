@@ -1381,7 +1381,7 @@ async function runJarvisCommand(raw){
  if(googleSearch)return openSite("https://www.google.com/search?q="+encodeURIComponent(googleSearch[1]),"Google results for "+googleSearch[1]);
  const openMatch=command.match(/^(?:jarvis )?(?:please )?(?:open|launch|go to|visit) (?:the )?(.+?)(?: in (?:my )?(?:chrome )?browser)?$/);
  if(openMatch){
-  const target=openMatch[1].replace(/^(?:my |the )/,"").replace(/^(?:website|site) /,"").replace(/\\s+(?:app|application|website|site)$/,"").trim();
+  const target=openMatch[1].replace(/^(?:my |the )/,"").replace(/^(?:website|site) /,"").replace(/\s+(?:app|application|website|site)$/,"").trim();
   const found=sites.find(site=>site.names.includes(target));
   if(found)return openSite(found.url,found.label);
   if(/^(?:chrome|browser)$/.test(target))return "I'm already running inside your browser. I can open websites in new tabs, but a website cannot launch or control the Chrome desktop application directly.";
