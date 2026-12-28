@@ -27,10 +27,11 @@ def perform(action, args):
             "notepad": ["notepad.exe"], "calculator": ["calc.exe"],
             "paint": ["mspaint.exe"], "explorer": ["explorer.exe"],
             "command prompt": ["cmd.exe"], "task manager": ["taskmgr.exe"],
-            "edge": None
+            "edge": None, "whatsapp": None
         }
         if name == "chrome": launch_chrome()
         elif name == "edge": os.startfile("microsoft-edge:")
+        elif name == "whatsapp": os.startfile("whatsapp:")
         elif name in commands and commands[name]: subprocess.Popen(commands[name], shell=False)
         else: raise ValueError("That application is not on JARVIS's approved list.")
         return f"Launching {name}."
