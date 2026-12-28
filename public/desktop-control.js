@@ -25,7 +25,7 @@
   }
   function parse(raw){
     const s=raw.toLowerCase().replace(/[’']/g,"").replace(/\s+/g," ").trim();
-    let m=s.match(/^(?:jarvis[, ]+)?(?:open|launch|start) (notepad|calculator|calc|paint|file explorer|explorer|command prompt|task manager|chrome|google chrome|edge|microsoft edge)$/);
+    let m=s.match(/^(?:jarvis[, ]+)?(?:open|launch|start) (notepad|calculator|calc|paint|file explorer|explorer|command prompt|task manager|chrome|google chrome|edge|microsoft edge|whatsapp)$/);
     if(m){const a={calc:"calculator","file explorer":"explorer","google chrome":"chrome","microsoft edge":"edge"};return {action:"launch_app",args:{name:a[m[1]]||m[1]}};}
     if(/^(?:jarvis[, ]+)?(?:turn|volume) up$|^(?:jarvis[, ]+)?increase volume$/.test(s))return {action:"volume_up"};
     if(/^(?:jarvis[, ]+)?(?:turn|volume) down$|^(?:jarvis[, ]+)?decrease volume$/.test(s))return {action:"volume_down"};
