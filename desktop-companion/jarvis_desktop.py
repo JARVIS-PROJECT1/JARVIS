@@ -1,5 +1,5 @@
 """Permission-based JARVIS companion for Windows 10/11."""
-import json, os, secrets, subprocess, threading, tkinter as tk
+import json, os, secrets, subprocess, threading, tkinter as tk, shutil
 from tkinter import messagebox
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
@@ -27,13 +27,33 @@ def perform(action, args):
             "notepad": ["notepad.exe"], "calculator": ["calc.exe"],
             "paint": ["mspaint.exe"], "explorer": ["explorer.exe"],
             "command prompt": ["cmd.exe"], "task manager": ["taskmgr.exe"],
-            "edge": None, "whatsapp": None
+            "snipping tool": ["snippingtool.exe"], "powershell": ["powershell.exe"],
+            "word": ["WINWORD.EXE"], "excel": ["EXCEL.EXE"],
+            "powerpoint": ["POWERPNT.EXE"], "outlook": ["OUTLOOK.EXE"],
+            "vscode": ["Code.exe"], "visual studio code": ["Code.exe"],
+            "notepad++": ["notepad++.exe"], "vlc": ["vlc.exe"],
+            "spotify": ["Spotify.exe"], "discord": ["Update.exe"],
+            "zoom": ["Zoom.exe"], "obs": ["obs64.exe"],
+            "roblox": ["RobloxPlayerBeta.exe"]
         }
-        if name == "chrome": launch_chrome()
-        elif name == "edge": os.startfile("microsoft-edge:")
-        elif name == "whatsapp": os.startfile("whatsapp:")
-        elif name in commands and commands[name]: subprocess.Popen(commands[name], shell=False)
-        else: raise ValueError("That application is not on JARVIS's approved list.")
+        protocols = {
+            "edge": "microsoft-edge:", "whatsapp": "whatsapp:",
+            "teams": "msteams:", "microsoft teams": "msteams:",
+            "settings": "ms-settings:", "windows settings": "ms-settings:",
+            "camera": "microsoft.windows.camera:", "photos": "ms-photos:",
+            "spotify": "spotify:", "discord": "discord:"
+        }
+        if name in protocols:
+            os.startfile(protocols[name])
+        elif name in commands:
+            executable = commands[name][0]
+            found = shutil.which(executable)
+            if found:
+                subprocess.Popen([found], shell=False)
+            else:
+                raise RuntimeError(name.title() + " was not found. Make sure it is installed.")
+        else:
+            raise ValueError("That app is not in JARVIS's approved app list.")
         return f"Launching {name}."
     if action == "open_url":
         url = str(args.get("url", "")).strip()
