@@ -24,9 +24,31 @@
     catch(e){if(/Pair JARVIS/.test(e.message)){sessionStorage.removeItem(KEY);connected=false;update();}return e.message;}
   }
   function parse(raw){
-    const s=raw.toLowerCase().replace(/[’']/g,"").replace(/\s+/g," ").trim();
-    let m=s.match(/^(?:jarvis[, ]+)?(?:open|launch|start) (notepad|calculator|calc|paint|file explorer|explorer|command prompt|task manager|chrome|google chrome|edge|microsoft edge|whatsapp)$/);
-    if(m){const a={calc:"calculator","file explorer":"explorer","google chrome":"chrome","microsoft edge":"edge"};return {action:"launch_app",args:{name:a[m[1]]||m[1]}};}
+    const s=raw.toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9.+ -]/g," ").replace(/\\s+/g," ").trim();
+    const m=s.match(/^(?:hey )?(?:jarvis[, ]+)?(?:please )?(?:open|launch|start|run) (?:my )?(?:the )?(.+?)(?: in (?:my )?(?:chrome |edge )?browser)?$/);
+    if(m){
+      let target=m[1].replace(/\\s+(?:app|application|program|desktop app|website|site)$/,"").trim();
+      const aliases={
+        "calc":"calculator","windows calculator":"calculator","ms paint":"paint",
+        "file explorer":"explorer","windows explorer":"explorer","files":"explorer",
+        "cmd":"command prompt","terminal":"command prompt","windows terminal":"command prompt",
+        "task manager app":"task manager","snip":"snipping tool","screenshot tool":"snipping tool",
+        "ms word":"word","microsoft word":"word","word app":"word",
+        "ms excel":"excel","microsoft excel":"excel",
+        "ms powerpoint":"powerpoint","microsoft powerpoint":"powerpoint","ppt":"powerpoint",
+        "mail":"outlook","microsoft outlook":"outlook",
+        "vs code":"vscode","visual studio code":"vscode","code":"vscode",
+        "teams":"teams","microsoft teams":"teams",
+        "google chrome":"chrome","chrome browser":"chrome",
+        "microsoft edge":"edge","edge browser":"edge",
+        "whatsapp desktop":"whatsapp","whatsapp":"whatsapp",
+        "spotify app":"spotify","discord app":"discord",
+        "camera app":"camera","photos app":"photos"
+      };
+      target=aliases[target]||target;
+      const allowed=["notepad","calculator","paint","explorer","command prompt","task manager","snipping tool","powershell","word","excel","powerpoint","outlook","vscode","notepad++","vlc","spotify","discord","zoom","obs","roblox","edge","whatsapp","teams","settings","camera","photos","chrome"];
+      if(allowed.includes(target))return {action:"launch_app",args:{name:target}};
+    }
     if(/^(?:jarvis[, ]+)?(?:turn|volume) up$|^(?:jarvis[, ]+)?increase volume$/.test(s))return {action:"volume_up"};
     if(/^(?:jarvis[, ]+)?(?:turn|volume) down$|^(?:jarvis[, ]+)?decrease volume$/.test(s))return {action:"volume_down"};
     if(/^(?:jarvis[, ]+)?(?:mute|toggle mute)$/.test(s))return {action:"volume_mute"};
