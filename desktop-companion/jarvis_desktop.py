@@ -87,7 +87,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/health": return self.reply(404, {"error":"Not found"})
         self.reply(200, {"status":"online","paired":bool(SESSION_TOKEN)})
     def do_POST(self):
-        global SESSION_TOKEN
+        global SESSION_TOKEN, PAIR_CODE
         if self.client_address[0] not in ("127.0.0.1", "::1"):
             return self.reply(403, {"error":"Loopback requests only."})
         try:
