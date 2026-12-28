@@ -7,6 +7,7 @@ import webbrowser
 HOST, PORT = "127.0.0.1", 8765
 PAIR_CODE = f"{secrets.randbelow(1_000_000):06d}"
 SESSION_TOKEN = None
+PAIR_ATTEMPTS = 0
 ROOT = None
 
 def launch_chrome():
@@ -26,10 +27,11 @@ def perform(action, args):
             "notepad": ["notepad.exe"], "calculator": ["calc.exe"],
             "paint": ["mspaint.exe"], "explorer": ["explorer.exe"],
             "command prompt": ["cmd.exe"], "task manager": ["taskmgr.exe"],
-            "edge": ["cmd.exe", "/c", "start", "", "msedge"]
+            "edge": None
         }
         if name == "chrome": launch_chrome()
-        elif name in commands: subprocess.Popen(commands[name], shell=False)
+        elif name == "edge": os.startfile("microsoft-edge:")
+        elif name in commands and commands[name]: subprocess.Popen(commands[name], shell=False)
         else: raise ValueError("That application is not on JARVIS's approved list.")
         return f"Launching {name}."
     if action == "open_url":
@@ -87,7 +89,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/health": return self.reply(404, {"error":"Not found"})
         self.reply(200, {"status":"online","paired":bool(SESSION_TOKEN)})
     def do_POST(self):
-        global SESSION_TOKEN, PAIR_CODE
+        global SESSION_TOKEN, PAIR_CODE, PAIR_ATTEMPTS
         if self.client_address[0] not in ("127.0.0.1", "::1"):
             return self.reply(403, {"error":"Loopback requests only."})
         try:
@@ -96,8 +98,12 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(size).decode())
         except Exception: return self.reply(400, {"error":"Invalid JSON request."})
         if self.path == "/pair":
-            if not PAIR_CODE or not secrets.compare_digest(str(body.get("code","")), PAIR_CODE):
-                return self.reply(403, {"error":"Pairing code did not match."})
+            if not PAIR_CODE or PAIR_ATTEMPTS >= 5:
+                return self.reply(403, {"error":"Pairing is locked. Restart the desktop companion to generate a new code."})
+            if not secrets.compare_digest(str(body.get("code","")), PAIR_CODE):
+                PAIR_ATTEMPTS += 1
+                if PAIR_ATTEMPTS >= 5: PAIR_CODE = None
+                return self.reply(403, {"error":"Pairing code did not match. Attempts remaining: " + str(max(0, 5-PAIR_ATTEMPTS))})
             SESSION_TOKEN = secrets.token_urlsafe(32)
             PAIR_CODE = None
             return self.reply(200, {"token":SESSION_TOKEN,"message":"Paired."})
