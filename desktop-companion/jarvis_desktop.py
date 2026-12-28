@@ -32,7 +32,7 @@ def perform(action, args):
             "powerpoint": ["POWERPNT.EXE"], "outlook": ["OUTLOOK.EXE"],
             "vscode": ["Code.exe"], "visual studio code": ["Code.exe"],
             "notepad++": ["notepad++.exe"], "vlc": ["vlc.exe"],
-            "spotify": ["Spotify.exe"], "discord": ["Update.exe"],
+            "spotify": ["Spotify.exe"],
             "zoom": ["Zoom.exe"], "obs": ["obs64.exe"],
             "roblox": ["RobloxPlayerBeta.exe"]
         }
@@ -43,7 +43,9 @@ def perform(action, args):
             "camera": "microsoft.windows.camera:", "photos": "ms-photos:",
             "spotify": "spotify:", "discord": "discord:"
         }
-        if name in protocols:
+        if name == "chrome":
+            launch_chrome()
+        elif name in protocols:
             os.startfile(protocols[name])
         elif name in commands:
             executable = commands[name][0]
@@ -51,7 +53,8 @@ def perform(action, args):
             if found:
                 subprocess.Popen([found], shell=False)
             else:
-                raise RuntimeError(name.title() + " was not found. Make sure it is installed.")
+                try: os.startfile(executable)
+                except OSError: raise RuntimeError(name.title() + " was not found. Make sure it is installed.")
         else:
             raise ValueError("That app is not in JARVIS's approved app list.")
         return f"Launching {name}."
